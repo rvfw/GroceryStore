@@ -1,8 +1,7 @@
-# Grocery Store Db Diagram documentation
-## Summary
+# Grocery Store PostgreSQL документация
+## Общее
 
-- [Database Type](#database-type)
-- [Table Structure](#table-structure)
+- [Структура таблиц](#Структура-таблиц)
 	- [products](#products)
 	- [categories](#categories)
 	- [grades](#grades)
@@ -13,16 +12,12 @@
     - [daily_sales](#daily_sales)
 	- [daily_loss](#daily_loss)
 	- [daily_receipts](#daily_receipts)
-- [Relationships](#relationships)
-- [Database Diagram](#database-diagram)
+- [Связи](#Связи)
 
 
-![Diagram](Db_diagram.jpeg)
+![Диаграмма](Db_diagram.jpeg)
 
-## Database type
-
-- **Database system:** PostgreSQL
-## Table structure
+## Структура таблиц
 
 ### products
 
@@ -124,7 +119,7 @@
 | **cost** | MONEY | not null | Стоимость всех единиц товара при поступлении | 
 
 
-## Relationships
+## Связи
 
 - **products to groups**: one_to_many
 - **categories to products**: many_to_one
