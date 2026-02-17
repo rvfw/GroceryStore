@@ -16,7 +16,8 @@
 - Получение статистики продаж, порчи, поступления и наличия товаров
 
 ## Документация
-[PostgreSQL](PostgreSQL/README.md)
+[PostgreSQL](PostgreSQL/README.md)  
+[Api](GroceryStoreApi/README.md)
 
 ## Архитектура
 **Сервер**  
