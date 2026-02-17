@@ -3,9 +3,9 @@
     {
       "id": "NCeXmG-JI7ealpSN50ANS",
       "name": "products",
-      "x": -297.0039062500007,
-      "y": 6.566406249999886,
-      "locked": true,
+      "x": -106.23046875000068,
+      "y": 5.554687499999886,
+      "locked": false,
       "fields": [
         {
           "name": "id",
@@ -42,20 +42,6 @@
           "primary": false,
           "unique": false,
           "notNull": false,
-          "increment": false,
-          "comment": "",
-          "size": "",
-          "values": []
-        },
-        {
-          "id": "nkKAXIjePc7UHhQmg8CTk",
-          "name": "group",
-          "type": "INTEGER",
-          "default": "",
-          "check": "",
-          "primary": false,
-          "unique": false,
-          "notNull": true,
           "increment": false,
           "comment": "",
           "size": "",
@@ -135,9 +121,9 @@
     {
       "id": "em3NOW1qV-y39WbbYnSK-",
       "name": "categories",
-      "x": 90.89453124999977,
-      "y": 150.75390625,
-      "locked": true,
+      "x": 272.9296874999998,
+      "y": -1.07421875,
+      "locked": false,
       "fields": [
         {
           "name": "id",
@@ -173,8 +159,8 @@
     {
       "id": "e4pcv6CGCizf2fsm6KjJ7",
       "name": "grades",
-      "x": 89.04687499999966,
-      "y": 295.078125,
+      "x": 275.32031249999966,
+      "y": 293.03125,
       "locked": true,
       "fields": [
         {
@@ -211,9 +197,9 @@
     {
       "id": "qmjyPQYLAOS8HPq_YeW1Z",
       "name": "producers",
-      "x": -724.046875,
-      "y": 185.68359375,
-      "locked": true,
+      "x": 274.37109375,
+      "y": 149.32421875,
+      "locked": false,
       "fields": [
         {
           "name": "id",
@@ -249,8 +235,8 @@
     {
       "id": "jX6BtfDoniDQYX8rTow1f",
       "name": "stock_items",
-      "x": -725.12109375,
-      "y": -67.98437499999994,
+      "x": -721.953125,
+      "y": -70.08593749999994,
       "locked": true,
       "fields": [
         {
@@ -314,6 +300,20 @@
           "primary": false,
           "unique": false,
           "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": "I0YbBODSwwXFGb78trLxB",
+          "name": "group",
+          "type": "INTEGER",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
           "increment": false,
           "comment": "",
           "size": "",
@@ -405,9 +405,9 @@
     {
       "id": "yGRPzumx-KcS48y1Yn2W1",
       "name": "stores",
-      "x": -294.765625,
-      "y": -253.58203125,
-      "locked": true,
+      "x": -108.4921875,
+      "y": -255.62890625,
+      "locked": false,
       "fields": [
         {
           "name": "id",
@@ -485,9 +485,9 @@
     {
       "id": "zRIQl9ZpwA5YrWvkDBY4y",
       "name": "groups",
-      "x": 91.69921874999977,
-      "y": 4.671874999999943,
-      "locked": true,
+      "x": -406.4335937500002,
+      "y": 108.17187499999989,
+      "locked": false,
       "fields": [
         {
           "name": "id",
@@ -556,7 +556,7 @@
         {
           "id": "iSyNpRt-U8CDKdof0EY_u",
           "name": "date",
-          "type": "INTEGER",
+          "type": "DATE",
           "default": "",
           "check": "",
           "primary": false,
@@ -668,17 +668,6 @@
   ],
   "relationships": [
     {
-      "startTableId": "NCeXmG-JI7ealpSN50ANS",
-      "startFieldId": "nkKAXIjePc7UHhQmg8CTk",
-      "endTableId": "zRIQl9ZpwA5YrWvkDBY4y",
-      "endFieldId": "CMVTlSkhAgjVD6ir5UDty",
-      "cardinality": "one_to_many",
-      "updateConstraint": "No action",
-      "deleteConstraint": "No action",
-      "name": "",
-      "id": "jkJswYirpx5WxmE3BxW7C"
-    },
-    {
       "startTableId": "em3NOW1qV-y39WbbYnSK-",
       "startFieldId": "1bF1Tx4XXhSJRIqp7rO7E",
       "endTableId": "NCeXmG-JI7ealpSN50ANS",
@@ -694,7 +683,7 @@
       "startFieldId": "kWsLb5CgGQ2B0Q0mxI9xs",
       "endTableId": "qmjyPQYLAOS8HPq_YeW1Z",
       "endFieldId": "ohGq2HeDcOzQM4SXuVr1Z",
-      "cardinality": "one_to_one",
+      "cardinality": "one_to_many",
       "updateConstraint": "No action",
       "deleteConstraint": "No action",
       "name": "",
@@ -716,7 +705,7 @@
       "startFieldId": "QbJ2HwqTBhbjO9Z_9iU0z",
       "endTableId": "NCeXmG-JI7ealpSN50ANS",
       "endFieldId": "7cA5q7Gu1b9NTaYmEdm0B",
-      "cardinality": "many_to_one",
+      "cardinality": "one_to_many",
       "updateConstraint": "No action",
       "deleteConstraint": "No action",
       "name": "",
@@ -765,6 +754,17 @@
       "deleteConstraint": "No action",
       "name": "",
       "id": "CwkPf6MYmyEnKfgC_ryIP"
+    },
+    {
+      "startTableId": "zRIQl9ZpwA5YrWvkDBY4y",
+      "startFieldId": "CMVTlSkhAgjVD6ir5UDty",
+      "endTableId": "jX6BtfDoniDQYX8rTow1f",
+      "endFieldId": "I0YbBODSwwXFGb78trLxB",
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "No action",
+      "name": "",
+      "id": "ZF1SJAVwUXqieV4KmLqQ5"
     }
   ],
   "notes": [],
@@ -772,5 +772,5 @@
   "database": "postgresql",
   "types": [],
   "enums": [],
-  "title": "GroceryStore Db Diagram"
+  "title": "Grocery Db Diagram"
 }

@@ -26,7 +26,6 @@
 | **id** | INTEGER | 🔑 PK, not null, unique, autoincrement | Уникальный идентификатор товара |
 | **title** | TEXT | null | Название товара ("Макароны Makfa рожки гладкие") |
 | **image_url** | TEXT | null | URL-адрес изображения товара. ("https://example.com/twix.jpg", "/images/kitkat.jpg") |
-| **group** | INTEGER | not null | Отдел |
 | **category** | INTEGER | not null | Категория товара |
 | **producer** | INTEGER | not null | Производитель товара |
 | **weigth_g** | REAL | null | Вес товара в граммах |
@@ -67,6 +66,7 @@
 | **product** | INTEGER | not null | Товар, связанный с этой записью |
 | **cost** | MONEY | not null | Стоимость одной единицы товара на складе |
 | **count** | INTEGER | not null | Количество единиц товара, доступных на складе | 
+| **group** | INTEGER | null | Отдел |
 
 ### stores
 
@@ -121,7 +121,7 @@
 
 ## Связи
 
-- **products to groups**: one_to_many
+- **stock_items to groups**: one_to_many
 - **categories to products**: many_to_one
 - **products to producers**: one_to_one
 - **products to grades**: one_to_many
