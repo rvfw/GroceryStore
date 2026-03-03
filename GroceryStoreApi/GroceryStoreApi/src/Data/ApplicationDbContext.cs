@@ -69,14 +69,9 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(e => e.WeightG).HasColumnName("weight_g");
             entity.Property(e => e.VolumeMl).HasColumnName("volume_ml");
 
-            entity.HasIndex(e => e.GroupId);
             entity.HasIndex(e => e.CategoryId);
             entity.HasIndex(e => e.ProducerId);
             entity.HasIndex(e => e.GradeId);
-
-            entity.HasOne<Group>(e => e.Group)
-                .WithMany()
-                .HasForeignKey(e => e.GroupId);
 
             entity.HasOne<Category>(e => e.Category)
                 .WithMany()
@@ -100,6 +95,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
             entity.HasIndex(e => e.StoreId);
             entity.HasIndex(e => e.ProductId);
+            entity.HasIndex(e => e.ProductId);
 
             entity.HasOne<Product>(e => e.Product)
                 .WithMany()
@@ -108,6 +104,10 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.HasOne<Store>()
                 .WithMany()
                 .HasForeignKey(e => e.StoreId);
+            
+            entity.HasOne<Group>(e => e.Group)
+                .WithMany()
+                .HasForeignKey(e => e.GroupId);
         });
 
         modelBuilder.Entity<DailySale>(entity =>

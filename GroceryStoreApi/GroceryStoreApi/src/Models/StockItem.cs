@@ -8,6 +8,9 @@ public class StockItem
 
     public int ProductId { get; set; }
     public Product Product { get; set; } = null!;
+    
+    public int? GroupId { get; set; }
+    public Group? Group { get; set; }
 
     public decimal Cost { get; set; }
     public int Count { get; set; }

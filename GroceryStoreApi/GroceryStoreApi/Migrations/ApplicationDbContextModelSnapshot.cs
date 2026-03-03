@@ -242,10 +242,6 @@ namespace GroceryStoreApi.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("grade_id");
 
-                    b.Property<int>("GroupId")
-                        .HasColumnType("integer")
-                        .HasColumnName("group_id");
-
                     b.Property<string>("ImageUrl")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
@@ -278,9 +274,6 @@ namespace GroceryStoreApi.Migrations
                     b.HasIndex("GradeId")
                         .HasDatabaseName("ix_products_grade_id");
 
-                    b.HasIndex("GroupId")
-                        .HasDatabaseName("ix_products_group_id");
-
                     b.HasIndex("ProducerId")
                         .HasDatabaseName("ix_products_producer_id");
 
@@ -304,6 +297,10 @@ namespace GroceryStoreApi.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("count");
 
+                    b.Property<int?>("GroupId")
+                        .HasColumnType("integer")
+                        .HasColumnName("group_id");
+
                     b.Property<int>("ProductId")
                         .HasColumnType("integer")
                         .HasColumnName("product_id");
@@ -314,6 +311,9 @@ namespace GroceryStoreApi.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_stock_items");
+
+                    b.HasIndex("GroupId")
+                        .HasDatabaseName("ix_stock_items_group_id");
 
                     b.HasIndex("ProductId")
                         .HasDatabaseName("ix_stock_items_product_id");
@@ -416,13 +416,6 @@ namespace GroceryStoreApi.Migrations
                         .HasForeignKey("GradeId")
                         .HasConstraintName("fk_products_grades_grade_id");
 
-                    b.HasOne("GroceryStoreApi.Models.Group", "Group")
-                        .WithMany()
-                        .HasForeignKey("GroupId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_products_groups_group_id");
-
                     b.HasOne("GroceryStoreApi.Models.Producer", "Producer")
                         .WithMany()
                         .HasForeignKey("ProducerId")
@@ -434,13 +427,16 @@ namespace GroceryStoreApi.Migrations
 
                     b.Navigation("Grade");
 
-                    b.Navigation("Group");
-
                     b.Navigation("Producer");
                 });
 
             modelBuilder.Entity("GroceryStoreApi.Models.StockItem", b =>
                 {
+                    b.HasOne("GroceryStoreApi.Models.Group", "Group")
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .HasConstraintName("fk_stock_items_groups_group_id");
+
                     b.HasOne("GroceryStoreApi.Models.Product", "Product")
                         .WithMany()
                         .HasForeignKey("ProductId")
@@ -454,6 +450,8 @@ namespace GroceryStoreApi.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_stock_items_stores_store_id");
+
+                    b.Navigation("Group");
 
                     b.Navigation("Product");
                 });

@@ -6,9 +6,6 @@ public class Product
     public string Title { get; set; } = string.Empty;
     public string? ImageUrl { get; set; }
 
-    public int GroupId { get; set; }
-    public Group Group { get; set; } = null!;
-
     public int CategoryId { get; set; }
     public Category Category { get; set; } = null!;
 
