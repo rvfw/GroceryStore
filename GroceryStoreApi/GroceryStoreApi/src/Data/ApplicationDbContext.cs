@@ -36,6 +36,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         {
             entity.ToTable("groups");
             entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.StoreId);
             entity.Property(e => e.Title).IsRequired().HasMaxLength(255);
         });
 
@@ -95,7 +96,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
             entity.HasIndex(e => e.StoreId);
             entity.HasIndex(e => e.ProductId);
-            entity.HasIndex(e => e.ProductId);
+            entity.HasIndex(e => new{e.StoreId, e.ProductId}).IsUnique();
 
             entity.HasOne<Product>(e => e.Product)
                 .WithMany()

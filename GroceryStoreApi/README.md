@@ -7,7 +7,7 @@
 ### Stores Controller
 - POST /stores - создаёт новый магазин  
 - GET /stores/{id} - возвращает информацию о конкретном магазине  
-- PUT /stores/{id} - обновляет данные магазина  
+- PATCH /stores/{id} - обновляет данные магазина  
 - POST /stores/{id}/groups - добавляет отдел в магазин  
 - GET /stores/{id}/groups - получает список отделов магазина  
 - POST /stores/{id}/inventory - создаёт новую позицию инвентаря (товар в магазине)  

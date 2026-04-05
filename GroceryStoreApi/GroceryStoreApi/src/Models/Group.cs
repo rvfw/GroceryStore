@@ -1,9 +1,16 @@
-using System.Text.Json.Serialization;
-
 namespace GroceryStoreApi.Models;
 
 public class Group
 {
     public int Id { get; set; }
+    public int StoreId { get; set; }
     public string Title { get; set; } = string.Empty;
+
+    public Group() { }
+
+    public Group(int storeId, string title)
+    {
+        StoreId = storeId;
+        Title = title;
+    }
 }

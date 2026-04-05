@@ -12,6 +12,8 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 builder.Services.AddScoped<IProductRepository, ProductsRepository>();
 builder.Services.AddScoped<IProductsService, ProductsService>();
+builder.Services.AddScoped<IStoresRepository, StoresRepository>();
+builder.Services.AddScoped<IStoresService, StoresService>();
 
 builder.Services.AddControllers();
 
