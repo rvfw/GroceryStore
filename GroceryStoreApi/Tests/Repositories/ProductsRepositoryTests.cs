@@ -178,4 +178,123 @@ public class ProductsRepositoryTests
         Assert.That(created.Id, Is.GreaterThan(0));
         Assert.That(created.Title, Is.EqualTo("Первый сорт"));
     }
+
+    [Test]
+    public async Task GetAllAsync_EmptyTable_ReturnsEmptyList()
+    {
+        _context.Products.RemoveRange(_context.Products);
+        await _context.SaveChangesAsync();
+
+        var products = await _repository.GetAllAsync();
+
+        Assert.That(products, Is.Empty);
+    }
+
+    [Test]
+    public async Task GetAllAsync_WithBothFilters_ReturnsFilteredProducts()
+    {
+        var products = await _repository.GetAllAsync(categoryId: 1, producerId: 1);
+
+        Assert.That(products.Count(), Is.EqualTo(2));
+        Assert.That(products.All(p => p.CategoryId == 1 && p.ProducerId == 1), Is.True);
+    }
+
+    [Test]
+    public async Task GetAllAsync_NonExistentCategoryId_ReturnsEmpty()
+    {
+        var products = await _repository.GetAllAsync(categoryId: 999);
+
+        Assert.That(products, Is.Empty);
+    }
+
+    [Test]
+    public async Task CreateAsync_WithGradeId_CreatesProduct()
+    {
+        var newProduct = new Product
+        {
+            Title = "Сыр с сортом",
+            CategoryId = 1,
+            ProducerId = 1,
+            GradeId = 1
+        };
+
+        var created = await _repository.CreateAsync(newProduct);
+
+        Assert.That(created.Id, Is.GreaterThan(0));
+        Assert.That(created.Title, Is.EqualTo("Сыр с сортом"));
+        Assert.That(created.GradeId, Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task CreateAsync_WithoutGradeId_CreatesProduct()
+    {
+        var newProduct = new Product
+        {
+            Title = "Хлеб без сорта",
+            CategoryId = 1,
+            ProducerId = 1,
+            GradeId = null
+        };
+
+        var created = await _repository.CreateAsync(newProduct);
+
+        Assert.That(created.Id, Is.GreaterThan(0));
+        Assert.That(created.Title, Is.EqualTo("Хлеб без сорта"));
+        Assert.That(created.GradeId, Is.Null);
+    }
+
+    [Test]
+    public async Task GetByIdAsync_IncludesCategoryAndProducer()
+    {
+        var product = await _repository.GetByIdAsync(1);
+
+        Assert.That(product, Is.Not.Null);
+        Assert.That(product!.Category, Is.Not.Null);
+        Assert.That(product.Category.Title, Is.EqualTo("Молоко"));
+        Assert.That(product.Producer, Is.Not.Null);
+        Assert.That(product.Producer.Title, Is.EqualTo("Молочный завод"));
+    }
+
+    [Test]
+    public async Task GetByIdAsync_IncludesGrade_WhenPresent()
+    {
+        var product = await _repository.GetByIdAsync(1);
+
+        Assert.That(product, Is.Not.Null);
+        Assert.That(product!.Grade, Is.Not.Null);
+        Assert.That(product.Grade.Title, Is.EqualTo("Высший сорт"));
+    }
+
+    [Test]
+    public async Task GetAllCategoriesAsync_EmptyTable_ReturnsEmptyList()
+    {
+        _context.Categories.RemoveRange(_context.Categories);
+        await _context.SaveChangesAsync();
+
+        var categories = await _repository.GetAllCategoriesAsync();
+
+        Assert.That(categories, Is.Empty);
+    }
+
+    [Test]
+    public async Task GetAllProducersAsync_EmptyTable_ReturnsEmptyList()
+    {
+        _context.Producers.RemoveRange(_context.Producers);
+        await _context.SaveChangesAsync();
+
+        var producers = await _repository.GetAllProducersAsync();
+
+        Assert.That(producers, Is.Empty);
+    }
+
+    [Test]
+    public async Task GetAllGradesAsync_EmptyTable_ReturnsEmptyList()
+    {
+        _context.Grades.RemoveRange(_context.Grades);
+        await _context.SaveChangesAsync();
+
+        var grades = await _repository.GetAllGradesAsync();
+
+        Assert.That(grades, Is.Empty);
+    }
 }
