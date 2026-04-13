@@ -18,17 +18,17 @@ public class ProductsService(IProductRepository repository) : IProductsService
         return product == null ? null : MapToDto(product);
     }
 
-    public async Task<ProductDto> CreateAsync(CreateProductDto dto)
+    public async Task<ProductDto> CreateAsync(CreateProductRequest request)
     {
         var product = new Product
         {
-            Title = dto.Title,
-            ImageUrl = dto.ImageUrl,
-            CategoryId = dto.CategoryId,
-            ProducerId = dto.ProducerId,
-            WeightG = dto.WeightG,
-            VolumeMl = dto.VolumeMl,
-            GradeId = dto.GradeId
+            Title = request.Title,
+            ImageUrl = request.ImageUrl,
+            CategoryId = request.CategoryId,
+            ProducerId = request.ProducerId,
+            WeightG = request.WeightG,
+            VolumeMl = request.VolumeMl,
+            GradeId = request.GradeId
         };
 
         var createdProduct = await repository.CreateAsync(product);
@@ -41,9 +41,9 @@ public class ProductsService(IProductRepository repository) : IProductsService
         return categories.Select(c => new CategoryDto(c.Id, c.Title));
     }
 
-    public async Task<CategoryDto> CreateCategoryAsync(CreateCategoryDto dto)
+    public async Task<CategoryDto> CreateCategoryAsync(CreateCategoryRequest request)
     {
-        var category = new Category { Title = dto.Title };
+        var category = new Category { Title = request.Title };
         var createdCategory = await repository.CreateCategoryAsync(category);
         return new CategoryDto(createdCategory.Id, createdCategory.Title);
     }
@@ -54,9 +54,9 @@ public class ProductsService(IProductRepository repository) : IProductsService
         return producers.Select(p => new ProducerDto(p.Id, p.Title));
     }
 
-    public async Task<ProducerDto> CreateProducerAsync(CreateProducerDto dto)
+    public async Task<ProducerDto> CreateProducerAsync(CreateProducerRequest request)
     {
-        var producer = new Producer { Title = dto.Title };
+        var producer = new Producer { Title = request.Title };
         var createdProducer = await repository.CreateProducerAsync(producer);
         return new ProducerDto(createdProducer.Id, createdProducer.Title);
     }
@@ -67,9 +67,9 @@ public class ProductsService(IProductRepository repository) : IProductsService
         return grades.Select(g => new GradeDto(g.Id, g.Title));
     }
 
-    public async Task<GradeDto> CreateGradeAsync(CreateGradeDto dto)
+    public async Task<GradeDto> CreateGradeAsync(CreateGradeRequest request)
     {
-        var grade = new Grade { Title = dto.Title };
+        var grade = new Grade { Title = request.Title };
         var createdGrade = await repository.CreateGradeAsync(grade);
         return new GradeDto(createdGrade.Id, createdGrade.Title);
     }
@@ -82,14 +82,14 @@ public class ProductsService(IProductRepository repository) : IProductsService
             product.CategoryId,
             product.Category.Title,
             product.ProducerId,
-            product.Producer.Title
+            product.Producer.Title,
+            product.GradeId,
+            product.Grade?.Title
         )
         {
             ImageUrl = product.ImageUrl,
             WeightG = product.WeightG,
-            VolumeMl = product.VolumeMl,
-            GradeId = product.GradeId,
-            GradeTitle = product.Grade?.Title
+            VolumeMl = product.VolumeMl
         };
     }
 }

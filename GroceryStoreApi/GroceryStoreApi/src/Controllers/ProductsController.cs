@@ -25,16 +25,16 @@ public class ProductsController(IProductsService productsService) : ControllerBa
     }
 
     [HttpPost]
-    public async Task<ActionResult<ProductDto>> Create([FromBody] CreateProductDto dto)
+    public async Task<ActionResult<ProductDto>> Create([FromBody] CreateProductRequest request)
     {
-        var product = await productsService.CreateAsync(dto);
+        var product = await productsService.CreateAsync(request);
         return CreatedAtAction(nameof(GetById), new { id = product.Id }, product);
     }
 
     [HttpPost("categories")]
-    public async Task<ActionResult<CategoryDto>> CreateCategory([FromBody] CreateCategoryDto dto)
+    public async Task<ActionResult<CategoryDto>> CreateCategory([FromBody] CreateCategoryRequest request)
     {
-        var category = await productsService.CreateCategoryAsync(dto);
+        var category = await productsService.CreateCategoryAsync(request);
         return CreatedAtAction(nameof(GetCategories), new { id = category.Id }, category);
     }
 
@@ -46,9 +46,9 @@ public class ProductsController(IProductsService productsService) : ControllerBa
     }
 
     [HttpPost("producers")]
-    public async Task<ActionResult<ProducerDto>> CreateProducer([FromBody] CreateProducerDto dto)
+    public async Task<ActionResult<ProducerDto>> CreateProducer([FromBody] CreateProducerRequest request)
     {
-        var producer = await productsService.CreateProducerAsync(dto);
+        var producer = await productsService.CreateProducerAsync(request);
         return CreatedAtAction(nameof(GetProducers), new { id = producer.Id }, producer);
     }
 
@@ -60,9 +60,9 @@ public class ProductsController(IProductsService productsService) : ControllerBa
     }
 
     [HttpPost("grades")]
-    public async Task<ActionResult<GradeDto>> CreateGrade([FromBody] CreateGradeDto dto)
+    public async Task<ActionResult<GradeDto>> CreateGrade([FromBody] CreateGradeRequest request)
     {
-        var grade = await productsService.CreateGradeAsync(dto);
+        var grade = await productsService.CreateGradeAsync(request);
         return CreatedAtAction(nameof(GetGrades), new { id = grade.Id }, grade);
     }
 

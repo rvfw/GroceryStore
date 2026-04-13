@@ -143,13 +143,23 @@ public class StoresRepositoryTests
     [Test]
     public async Task CreateStockItemAsync_ValidItem_CreatesStockItem()
     {
-        var item = new StockItem(1, 10, 150.50m, 100, 3);
+        var category = new Category { Title = "Категория" };
+        var producer = new Producer { Title = "Производитель" };
+        _context.Categories.Add(category);
+        _context.Producers.Add(producer);
+        await _context.SaveChangesAsync();
+
+        var product = new Product { Title = "Тест", CategoryId = category.Id, ProducerId = producer.Id };
+        _context.Products.Add(product);
+        await _context.SaveChangesAsync();
+
+        var item = new StockItem(1, product.Id, 150.50m, 100, 3);
 
         var created = await _repository.CreateStockItemAsync(item);
 
         Assert.That(created.Id, Is.GreaterThan(0));
         Assert.That(created.StoreId, Is.EqualTo(1));
-        Assert.That(created.ProductId, Is.EqualTo(10));
+        Assert.That(created.ProductId, Is.EqualTo(product.Id));
         Assert.That(created.Cost, Is.EqualTo(150.50m));
         Assert.That(created.GroupId, Is.EqualTo(3));
     }
@@ -258,13 +268,23 @@ public class StoresRepositoryTests
     [Test]
     public async Task CreateStockItemAsync_WithoutGroupId_CreatesStockItem()
     {
-        var item = new StockItem(1, 10, 150.50m, 100);
+        var category = new Category { Title = "Категория" };
+        var producer = new Producer { Title = "Производитель" };
+        _context.Categories.Add(category);
+        _context.Producers.Add(producer);
+        await _context.SaveChangesAsync();
+
+        var product = new Product { Title = "Тест", CategoryId = category.Id, ProducerId = producer.Id };
+        _context.Products.Add(product);
+        await _context.SaveChangesAsync();
+
+        var item = new StockItem(1, product.Id, 150.50m, 100);
 
         var created = await _repository.CreateStockItemAsync(item);
 
         Assert.That(created.Id, Is.GreaterThan(0));
         Assert.That(created.StoreId, Is.EqualTo(1));
-        Assert.That(created.ProductId, Is.EqualTo(10));
+        Assert.That(created.ProductId, Is.EqualTo(product.Id));
         Assert.That(created.GroupId, Is.Null);
     }
 

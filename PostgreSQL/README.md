@@ -24,13 +24,13 @@
 | Имя        | Тип          | Настройки                                      | Описание                           |
 |-------------|---------------|------------------------------------------------------------|--------------------------------|
 | **id** | INTEGER | 🔑 PK, not null, unique, autoincrement | Уникальный идентификатор товара |
-| **title** | TEXT | null | Название товара ("Макароны Makfa рожки гладкие") |
-| **image_url** | TEXT | null | URL-адрес изображения товара. ("https://example.com/twix.jpg", "/images/kitkat.jpg") |
+| **title** | TEXT | not null, max 255 | Название товара ("Макароны Makfa рожки гладкие") |
+| **image_url** | TEXT | null, max 500 | URL-адрес изображения товара. ("https://example.com/twix.jpg", "/images/kitkat.jpg") |
 | **category** | INTEGER | not null | Категория товара |
 | **producer** | INTEGER | not null | Производитель товара |
-| **weigth_g** | REAL | null | Вес товара в граммах |
-| **volume_ml** | REAL | null | Объем товара в миллилитрах |
-| **grade** | INTEGER | null | Сорт товара | 
+| **grade** | INTEGER | null | Сорт товара |
+| **weight_g** | INTEGER | null, check > 0 | Вес товара в граммах |
+| **volume_ml** | INTEGER | null, check >= 0 | Объем товара в миллилитрах | 
 
 
 ### categories
@@ -64,19 +64,19 @@
 | **id** | INTEGER | 🔑 PK, not null, unique, autoincrement | Уникальный идентификатор записи о товаре на складе |
 | **store** | INTEGER | not null | Магазин, где находится товар |
 | **product** | INTEGER | not null | Товар, связанный с этой записью |
-| **cost** | MONEY | not null | Стоимость одной единицы товара на складе |
-| **count** | INTEGER | not null | Количество единиц товара, доступных на складе | 
 | **group** | INTEGER | null | Отдел |
+| **cost** | DECIMAL(18,2) | not null, check >= 0 | Стоимость одной единицы товара на складе |
+| **count** | INTEGER | not null, check >= 0 | Количество единиц товара, доступных на складе |
 
 ### stores
 
 | Имя        | Тип          | Настройки                                       | Описание                           |
 |-------------|---------------|-------------------------------------------------------|--------------------------------|
 | **id** | INTEGER | 🔑 PK, not null, unique, autoincrement | Уникальный идентификатор магазина |
-| **title** | TEXT | not null | Название магазина ("Главный магазин", "Филиал №1", "Магазин у дома") |
-| **address** | TEXT | not null | Адрес магазина ("г. Москва, ул. Ленина, д. 10", "г. Санкт-Петербург, пр. Невский, д. 25") |
-| **inn** | TEXT | not null | ИНН магазина (идентификационный номер налогоплательщика) (7701234567, 781234567890) |
-| **phone** | TEXT | null | Телефон магазина |
+| **title** | TEXT | not null, max 255 | Название магазина ("Главный магазин", "Филиал №1", "Магазин у дома") |
+| **address** | TEXT | not null, max 500 | Адрес магазина ("г. Москва, ул. Ленина, д. 10", "г. Санкт-Петербург, пр. Невский, д. 25") |
+| **inn** | TEXT | not null, max 20, unique | ИНН магазина (идентификационный номер налогоплательщика) (7701234567, 781234567890) |
+| **phone** | TEXT | null, max 20 | Телефон магазина |
 
 
 ### groups
@@ -84,7 +84,8 @@
 | Имя        | Тип          | Настройки                                         | Описание                           |
 |-------------|---------------|------------------------------------------------------------|--------------------------------|
 | **id** | INTEGER | 🔑 PK, not null, unique, autoincrement | Уникальный идентификатор группы/отдела магазина |
-| **title** | TEXT | not null | Название группы/отдела магазина (кондитерский, гастроном, бакалея) | 
+| **store** | INTEGER | not null | Магазин, которому принадлежит группа |
+| **title** | TEXT | not null, max 255 | Название группы/отдела магазина (кондитерский, гастроном, бакалея) | 
 
 
 ### daily_sales
@@ -92,10 +93,12 @@
 | Имя        | Тип          | Настройки                                        | Описание                           |
 |-------------|---------------|-----------------------------------------------------------|--------------------------------|
 | **id** | INTEGER | 🔑 PK, not null, unique, autoincrement | Уникальный идентификатор записи о продаже |
+| **store** | INTEGER | not null | Магазин, в котором была совершена продажа |
 | **product** | INTEGER | not null | Товар, который был продан |
 | **date** | DATE | not null | Дата, когда была совершена продажа (2023-01-15, 2023-02-20) |
 | **quantity** | INTEGER | not null | Количество единиц товара, проданных в этот день |
-| **income** | MONEY | not null | Общая выручка от продажи товара за день |
+| **unit_cost** | DECIMAL(18,2) | not null | Себестоимость одной единицы товара |
+| **unit_price** | DECIMAL(18,2) | not null | Цена продажи одной единицы товара |
 
 
 ### daily_loss
@@ -103,9 +106,11 @@
 | Имя        | Тип          | Настройки                                     | Описание                           |
 |-------------|---------------|-----------------------------------------------------------|--------------------------------|
 | **id** | INTEGER | 🔑 PK, not null, unique, autoincrement | Уникальный идентификатор записи о потере товара |
+| **store** | INTEGER | not null | Магазин, в котором зафиксирована потеря |
 | **product** | INTEGER | not null | Идентификатор товара, по которому зафиксирована потеря |
-| **date** | INTEGER | not null | Дата, когда была зафиксирована потеря (2023-01-15, 2023-02-20) |
-| **quantity** | INTEGER | not null | Количество единиц товара, которые были потеряны | 
+| **date** | DATE | not null | Дата, когда была зафиксирована потеря (2023-01-15, 2023-02-20) |
+| **quantity** | INTEGER | not null | Количество единиц товара, которые были потеряны |
+| **unit_cost** | DECIMAL(18,2) | not null | Себестоимость одной единицы товара на момент потери | 
 
 
 ### daily_receipts
@@ -113,20 +118,63 @@
 | Имя        | Тип          | Настройки                       | Описание                           |
 |-------------|---------------|-------------------------------|--------------------------------|
 | **id** | INTEGER | 🔑 PK, not null, unique, autoincrement | Уникальный идентификатор записи о поступлении товара |
+| **store** | INTEGER | not null | Магазин, в который поступил товар |
 | **product** | INTEGER | not null | Идентификатор товара, который поступил на склад |
 | **date** | DATE | not null | Дата, когда товар поступил на склад (2023-01-15, 2023-02-20) |
 | **quantity** | INTEGER | not null | Количество единиц товара, поступивших на склад |
-| **cost** | MONEY | not null | Стоимость всех единиц товара при поступлении | 
+| **cost** | DECIMAL(18,2) | not null | Стоимость всех единиц товара при поступлении | 
 
 
 ## Связи
 
-- **stock_items to groups**: one_to_many
-- **categories to products**: many_to_one
-- **products to producers**: one_to_one
-- **products to grades**: one_to_many
-- **stock_items to products**: many_to_one
-- **daily_sales to stock_items**: one_to_many
-- **stores to stock_items**: many_to_one
-- **daily_loss to stock_items**: one_to_many
-- **daily_receipts to stock_items**: one_to_many
+- **stores to groups**: one_to_many
+- **categories to products**: one_to_many
+- **producers to products**: one_to_many
+- **grades to products**: one_to_many
+- **stores to stock_items**: one_to_many
+- **products to stock_items**: one_to_many
+- **groups to stock_items**: one_to_many
+- **stores to daily_sales**: one_to_many
+- **products to daily_sales**: one_to_many
+- **products to daily_loss**: one_to_many
+- **products to daily_receipts**: one_to_many
+
+## Индексы
+
+| Таблица | Колонки | Тип |
+|---------|---------|-----|
+| stores | inn | unique |
+| groups | store | обычный |
+| products | category | обычный |
+| products | producer | обычный |
+| products | grade | обычный |
+| stock_items | store | обычный |
+| stock_items | product | обычный |
+| stock_items | {store, product} | unique |
+| daily_sales | {store, date} | составной |
+| daily_sales | {product, date} | составной |
+| daily_loss | {store, date} | составной |
+| daily_receipts | {store, date} | составной |
+
+## Ограничения
+
+| Таблица | Имя | Условие |
+|---------|-----|---------|
+| products | CK_Products_WeightG_Positive | weight_g > 0 |
+| products | CK_Products_VolumeMl_Positive | volume_ml >= 0 |
+| stock_items | CK_StockItems_Cost_Positive | cost >= 0 |
+| stock_items | CK_StockItems_Count_Positive | count >= 0 |
+
+## Поведение при удалении (ON DELETE)
+
+| Дочерняя таблица | Родительская таблица | Поведение |
+|------------------|---------------------|-----------|
+| groups | stores | Cascade |
+| products | categories | Restrict |
+| products | producers | Restrict |
+| products | grades | SetNull |
+| stock_items | groups | SetNull |
+| daily_sales | stores | Restrict |
+| daily_sales | products | Restrict |
+| daily_loss | products | Restrict |
+| daily_receipts | products | Restrict |

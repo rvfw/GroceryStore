@@ -105,7 +105,7 @@ public class ProductsServiceTests
     [Test]
     public async Task CreateAsync_ValidDto_CreatesProduct()
     {
-        var dto = new CreateProductDto("Сыр", 1, 1);
+        var dto = new CreateProductRequest("Сыр", 1, 1);
 
         var createdProduct = new Product
         {
@@ -146,7 +146,7 @@ public class ProductsServiceTests
     [Test]
     public async Task CreateCategoryAsync_ValidDto_CreatesCategory()
     {
-        var dto = new CreateCategoryDto("Новая категория");
+        var dto = new CreateCategoryRequest("Новая категория");
         var createdCategory = new Category { Id = 1, Title = "Новая категория" };
 
         _repositoryMock.Setup(r => r.CreateCategoryAsync(It.IsAny<Category>()))
@@ -177,7 +177,7 @@ public class ProductsServiceTests
     [Test]
     public async Task CreateProducerAsync_ValidDto_CreatesProducer()
     {
-        var dto = new CreateProducerDto("Новый производитель");
+        var dto = new CreateProducerRequest("Новый производитель");
         var createdProducer = new Producer { Id = 1, Title = "Новый производитель" };
 
         _repositoryMock.Setup(r => r.CreateProducerAsync(It.IsAny<Producer>()))
@@ -208,7 +208,7 @@ public class ProductsServiceTests
     [Test]
     public async Task CreateGradeAsync_ValidDto_CreatesGrade()
     {
-        var dto = new CreateGradeDto("Второй сорт");
+        var dto = new CreateGradeRequest("Второй сорт");
         var createdGrade = new Grade { Id = 1, Title = "Второй сорт" };
 
         _repositoryMock.Setup(r => r.CreateGradeAsync(It.IsAny<Grade>()))
@@ -285,7 +285,7 @@ public class ProductsServiceTests
     [Test]
     public async Task CreateAsync_WithGradeId_PassesGradeIdToRepository()
     {
-        var dto = new CreateProductDto("Сыр", 1, 1) { GradeId = 5 };
+        var dto = new CreateProductRequest("Сыр", 1, 1) { GradeId = 5 };
         var createdProduct = new Product
         {
             Id = 1, Title = "Сыр", CategoryId = 1, ProducerId = 1, GradeId = 5,
@@ -307,7 +307,7 @@ public class ProductsServiceTests
     [Test]
     public async Task CreateAsync_WithoutGradeId_PassesNullGradeIdToRepository()
     {
-        var dto = new CreateProductDto("Хлеб", 1, 1);
+        var dto = new CreateProductRequest("Хлеб", 1, 1);
         var createdProduct = new Product
         {
             Id = 1, Title = "Хлеб", CategoryId = 1, ProducerId = 1, GradeId = null,
@@ -328,7 +328,7 @@ public class ProductsServiceTests
     [Test]
     public async Task CreateAsync_PassesCorrectProductToRepository()
     {
-        var dto = new CreateProductDto("Сыр", 1, 2)
+        var dto = new CreateProductRequest("Сыр", 1, 2)
         {
             ImageUrl = "http://img.com/syr.jpg",
             WeightG = 500,

@@ -6,14 +6,14 @@ namespace GroceryStoreApi.Services;
 
 public class StoresService(IStoresRepository repository) : IStoresService
 {
-    public async Task<StoreDto> CreateAsync(CreateStoreDto dto)
+    public async Task<StoreDto> CreateAsync(CreateStoreRequest request)
     {
         var store = new Store
         {
-            Title = dto.Title,
-            Address = dto.Address,
-            Inn = dto.Inn,
-            Phone = dto.Phone
+            Title = request.Title,
+            Address = request.Address,
+            Inn = request.Inn,
+            Phone = request.Phone
         };
 
         var createdStore = await repository.CreateAsync(store);
@@ -29,7 +29,7 @@ public class StoresService(IStoresRepository repository) : IStoresService
         return new StoreDto(store);
     }
 
-    public async Task<StoreDto?> UpdateAsync(int id, UpdateStoreDto dto)
+    public async Task<StoreDto?> UpdateAsync(int id, UpdateStoreRequest request)
     {
         var existingStore = await repository.GetByIdAsync(id);
         if (existingStore == null)
@@ -37,10 +37,10 @@ public class StoresService(IStoresRepository repository) : IStoresService
 
         var store = new Store
         {
-            Title = dto.Title ?? existingStore.Title,
-            Address = dto.Address ?? existingStore.Address,
-            Inn = dto.Inn ?? existingStore.Inn,
-            Phone = dto.Phone ?? existingStore.Phone
+            Title = request.Title ?? existingStore.Title,
+            Address = request.Address ?? existingStore.Address,
+            Inn = request.Inn ?? existingStore.Inn,
+            Phone = request.Phone ?? existingStore.Phone
         };
 
         var updatedStore = await repository.UpdateAsync(id, store);
@@ -50,9 +50,9 @@ public class StoresService(IStoresRepository repository) : IStoresService
         return new StoreDto(updatedStore);
     }
 
-    public async Task<GroupDto> AddGroupAsync(int storeId, CreateGroupDto dto)
+    public async Task<GroupDto> AddGroupAsync(int storeId, CreateGroupRequest request)
     {
-        var group = new Group(storeId, dto.Title);
+        var group = new Group(storeId, request.Title);
         var createdGroup = await repository.AddGroupToStoreAsync(group);
         return new GroupDto(createdGroup);
     }
@@ -63,9 +63,9 @@ public class StoresService(IStoresRepository repository) : IStoresService
         return groups.Select(g => new GroupDto(g));
     }
 
-    public async Task<StockItemDto> CreateStockItemAsync(int storeId, CreateStockItemDto dto)
+    public async Task<StockItemDto> CreateStockItemAsync(int storeId, CreateStockItemRequest request)
     {
-        var stockItem = new StockItem(storeId, dto.ProductId, dto.Cost, dto.Count, dto.GroupId);
+        var stockItem = new StockItem(storeId, request.ProductId, request.Cost, request.Count, request.GroupId);
         var createdItem = await repository.CreateStockItemAsync(stockItem);
         return new StockItemDto(createdItem);
     }

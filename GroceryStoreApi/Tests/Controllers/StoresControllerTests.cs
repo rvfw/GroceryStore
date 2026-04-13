@@ -25,7 +25,7 @@ public class StoresControllerTests
     [Test]
     public async Task Create_ValidDto_ReturnsCreatedAtAction()
     {
-        var dto = new CreateStoreDto("Магазин", "Адрес", "7700000001") { Phone = "+79001234567" };
+        var dto = new CreateStoreRequest("Магазин", "Адрес", "7700000001") { Phone = "+79001234567" };
         var created = new StoreDto(1, "Магазин", "Адрес", "7700000001", "+79001234567");
         _service.Setup(s => s.CreateAsync(dto)).ReturnsAsync(created);
 
@@ -64,7 +64,7 @@ public class StoresControllerTests
     [Test]
     public async Task Update_ExistingStore_ReturnsOk()
     {
-        var dto = new UpdateStoreDto { Title = "Новое" };
+        var dto = new UpdateStoreRequest { Title = "Новое" };
         var updated = new StoreDto(1, "Новое", "Адрес", "7700000001", "123");
         _service.Setup(s => s.UpdateAsync(1, dto)).ReturnsAsync(updated);
 
@@ -78,7 +78,7 @@ public class StoresControllerTests
     [Test]
     public async Task Update_NotExistingStore_ReturnsNotFound()
     {
-        var dto = new UpdateStoreDto { Title = "Новое" };
+        var dto = new UpdateStoreRequest { Title = "Новое" };
         _service.Setup(s => s.UpdateAsync(999, dto)).ReturnsAsync((StoreDto?)null);
 
         var result = await _controller.Update(999, dto);
@@ -93,8 +93,8 @@ public class StoresControllerTests
     [Test]
     public async Task AddGroup_ValidDto_ReturnsCreatedAtAction()
     {
-        var dto = new CreateGroupDto("Кондитерский");
-        var created = new GroupDto(1, "Кондитерский");
+        var dto = new CreateGroupRequest(1, "Кондитерский");
+        var created = new GroupDto(1, 1, "Кондитерский");
         _service.Setup(s => s.AddGroupAsync(1, dto)).ReturnsAsync(created);
 
         var result = await _controller.AddGroup(1, dto);
@@ -111,8 +111,8 @@ public class StoresControllerTests
     {
         var groups = new List<GroupDto>
         {
-            new GroupDto(1, "Кондитерский"),
-            new GroupDto(2, "Гастроном"),
+            new GroupDto(1, 1, "Кондитерский"),
+            new GroupDto(2, 1, "Гастроном"),
         };
         _service.Setup(s => s.GetGroupsAsync(1)).ReturnsAsync(groups);
 
@@ -137,8 +137,8 @@ public class StoresControllerTests
     public async Task CreateStockItem_ValidDto_ReturnsCreatedAtAction()
     {
         var product = CreateProduct();
-        var dto = new CreateStockItemDto(10, 150.50m, 100);
-        var created = new StockItemDto(1, product, 150.50m, 100);
+        var dto = new CreateStockItemRequest(10, 150.50m, 100);
+        var created = new StockItemDto(1, 1, product, 150.50m, 100);
         _service.Setup(s => s.CreateStockItemAsync(1, dto)).ReturnsAsync(created);
 
         var result = await _controller.CreateStockItem(1, dto);
@@ -146,8 +146,8 @@ public class StoresControllerTests
         var createdAt = result.Result as CreatedAtActionResult;
         Assert.That(createdAt, Is.Not.Null);
         Assert.That(createdAt!.ActionName, Is.EqualTo(nameof(StoresController.GetStockItem)));
-        Assert.That(createdAt.RouteValues!["id"], Is.EqualTo(1));
-        Assert.That(createdAt.RouteValues["product_id"], Is.EqualTo(10));
+        Assert.That(createdAt.RouteValues!["storeId"], Is.EqualTo(1));
+        Assert.That(createdAt.RouteValues["productId"], Is.EqualTo(10));
         Assert.That(createdAt.Value, Is.EqualTo(created));
     }
 
@@ -158,8 +158,8 @@ public class StoresControllerTests
         var p2 = CreateProduct(11, "Кефир");
         var items = new List<StockItemDto>
         {
-            new StockItemDto(1, p1, 100m, 50),
-            new StockItemDto(2, p2, 80m, 30),
+            new StockItemDto(1, 1, p1, 100m, 50),
+            new StockItemDto(2, 1, p2, 80m, 30),
         };
         _service.Setup(s => s.GetStockItemsAsync(1)).ReturnsAsync(items);
 
@@ -174,7 +174,7 @@ public class StoresControllerTests
     public async Task GetStockItem_ExistingItem_ReturnsOk()
     {
         var product = CreateProduct();
-        var item = new StockItemDto(1, product, 150m, 25);
+        var item = new StockItemDto(1, 1, product, 150m, 25);
         _service.Setup(s => s.GetStockItemAsync(1, 10)).ReturnsAsync(item);
 
         var result = await _controller.GetStockItem(1, 10);
@@ -199,7 +199,7 @@ public class StoresControllerTests
     {
         var product = CreateProduct();
         var dto = new UpdateStockItemDto { Cost = 200m };
-        var updated = new StockItemDto(1, product, 200m, 50);
+        var updated = new StockItemDto(1, 1, product, 200m, 50);
         _service.Setup(s => s.UpdateStockItemAsync(1, 10, dto)).ReturnsAsync(updated);
 
         var result = await _controller.UpdateStockItem(1, 10, dto);
@@ -225,7 +225,7 @@ public class StoresControllerTests
     {
         var product = CreateProduct();
         var dto = new UpdateStockItemDto { Cost = 200m };
-        var updated = new StockItemDto(1, product, 200m, 50);
+        var updated = new StockItemDto(1, 1, product, 200m, 50);
         _service.Setup(s => s.UpdateStockItemAsync(1, 10, dto)).ReturnsAsync(updated);
 
         var result = await _controller.UpdateStockItem(1, 10, dto);
@@ -240,7 +240,7 @@ public class StoresControllerTests
     {
         var product = CreateProduct();
         var dto = new UpdateStockItemDto { GroupId = 5 };
-        var updated = new StockItemDto(1, product, 150m, 50);
+        var updated = new StockItemDto(1, 1, product, 150m, 50);
         _service.Setup(s => s.UpdateStockItemAsync(1, 10, dto)).ReturnsAsync(updated);
 
         var result = await _controller.UpdateStockItem(1, 10, dto);
@@ -253,7 +253,7 @@ public class StoresControllerTests
     [Test]
     public async Task UpdateStore_OnlyTitle_ReturnsOk()
     {
-        var dto = new UpdateStoreDto { Title = "Новое название" };
+        var dto = new UpdateStoreRequest { Title = "Новое название" };
         var updated = new StoreDto(1, "Новое название", "Адрес", "7700000001", "123");
         _service.Setup(s => s.UpdateAsync(1, dto)).ReturnsAsync(updated);
 

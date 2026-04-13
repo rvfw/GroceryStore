@@ -1,0 +1,137 @@
+### Products API — тестирование всех эндпоинтов
+
+### === Categories ===
+
+# Создать категорию
+POST http://localhost:5000/api/v1/products/categories
+Content-Type: application/json
+
+{
+  "title": "Молочные продукты"
+}
+
+###
+
+# Создать вторую категорию
+POST http://localhost:5000/api/v1/products/categories
+Content-Type: application/json
+
+{
+  "title": "Бакалея"
+}
+
+###
+
+# Получить все категории
+GET http://localhost:5000/api/v1/products/categories
+
+###
+
+### === Producers ===
+
+# Создать производителя
+POST http://localhost:5000/api/v1/products/producers
+Content-Type: application/json
+
+{
+  "title": "Молочный завод №1"
+}
+
+###
+
+# Создать второго производителя
+POST http://localhost:5000/api/v1/products/producers
+Content-Type: application/json
+
+{
+  "title": "Макфа"
+}
+
+###
+
+# Получить всех производителей
+GET http://localhost:5000/api/v1/products/producers
+
+###
+
+### === Grades ===
+
+# Создать сорт
+POST http://localhost:5000/api/v1/products/grades
+Content-Type: application/json
+
+{
+  "title": "Высший сорт"
+}
+
+###
+
+# Получить все сорта
+GET http://localhost:5000/api/v1/products/grades
+
+###
+
+### === Products ===
+
+# Создать продукт (с сортом)
+POST http://localhost:5000/api/v1/products
+Content-Type: application/json
+
+{
+  "title": "Молоко Простоквашино 3.2%",
+  "imageUrl": "https://example.com/milk.jpg",
+  "categoryId": 1,
+  "producerId": 1,
+  "gradeId": 1,
+  "weightG": 1000,
+  "volumeMl": 0
+}
+
+###
+
+# Создать продукт (без сорта)
+POST http://localhost:5000/api/v1/products
+Content-Type: application/json
+
+{
+  "title": "Макароны Makfa рожки",
+  "imageUrl": "https://example.com/pasta.jpg",
+  "categoryId": 2,
+  "producerId": 2,
+  "weightG": 500
+}
+
+###
+
+# Получить все продукты
+GET http://localhost:5000/api/v1/products
+
+###
+
+# Получить продукт по ID
+GET http://localhost:5000/api/v1/products/1
+
+###
+
+# Получить продукт по несуществующему ID (ожидается 404)
+GET http://localhost:5000/api/v1/products/999
+
+###
+
+# Фильтрация по категории
+GET http://localhost:5000/api/v1/products?categoryId=1
+
+###
+
+# Фильтрация по производителю
+GET http://localhost:5000/api/v1/products?producerId=2
+
+###
+
+# Фильтрация по категории и производителю
+GET http://localhost:5000/api/v1/products?categoryId=1&producerId=1
+
+###
+
+# Фильтрация по несуществующей категории (ожидается пустой список)
+GET http://localhost:5000/api/v1/products?categoryId=999

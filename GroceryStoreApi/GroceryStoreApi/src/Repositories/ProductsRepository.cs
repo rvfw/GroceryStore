@@ -36,7 +36,12 @@ public class ProductsRepository(ApplicationDbContext context) : IProductReposito
     {
         context.Products.Add(product);
         await context.SaveChangesAsync();
-        return product;
+
+        return await context.Products
+            .Include(p => p.Category)
+            .Include(p => p.Producer)
+            .Include(p => p.Grade)
+            .FirstAsync(p => p.Id == product.Id);
     }
 
     public async Task<IEnumerable<Category>> GetAllCategoriesAsync()

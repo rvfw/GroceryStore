@@ -1,35 +1,38 @@
+using System.ComponentModel.DataAnnotations;
 using GroceryStoreApi.Models;
 
 namespace GroceryStoreApi.DTOs;
 
 public class GroupDto
 {
-    public int Id { get; set; }
-    public string Title { get; set; } = string.Empty;
+    public int Id { get; init; }
+    public int StoreId { get; init; }
 
-    public GroupDto() { }
+    [Required, MinLength(4), MaxLength(32)]
+    public string Title { get; init; }
 
-    public GroupDto(Group group)
+    public GroupDto(Group group) : this(group.Id, group.StoreId, group.Title)
     {
-        Id = group.Id;
-        Title = group.Title;
     }
 
-    public GroupDto(int id, string title)
+    public GroupDto(int id, int storeId, string title)
     {
         Id = id;
+        StoreId = storeId;
         Title = title;
     }
 }
 
-public class CreateGroupDto
+public class CreateGroupRequest
 {
-    public string Title { get; set; } = string.Empty;
+    public int StoreId { get; init; }
 
-    public CreateGroupDto() { }
+    [Required, MinLength(4), MaxLength(32)]
+    public string Title { get; init; }
 
-    public CreateGroupDto(string title)
+    public CreateGroupRequest(int storeId, string title)
     {
+        StoreId = storeId;
         Title = title;
     }
 }

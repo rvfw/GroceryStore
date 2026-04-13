@@ -1,16 +1,15 @@
+using System.ComponentModel.DataAnnotations;
 using GroceryStoreApi.Models;
 
 namespace GroceryStoreApi.DTOs;
 
 public class StoreDto
 {
-    public int Id { get; set; }
-    public string Title { get; set; }
-    public string Address { get; set; }
-    public string Inn { get; set; }
-    public string? Phone { get; set; }
-
-    public StoreDto() { }
+    public int Id { get; init; }
+    public string Title { get; init; }
+    public string Address { get; init; }
+    public string Inn { get; init; }
+    public string? Phone { get; init; }
 
     public StoreDto(Store store)
     {
@@ -31,16 +30,18 @@ public class StoreDto
     }
 }
 
-public class CreateStoreDto
+public class CreateStoreRequest
 {
-    public string Title { get; set; }
-    public string Address { get; set; }
-    public string Inn { get; set; }
-    public string? Phone { get; set; }
+    [MinLength(4), MaxLength(32)]
+    public string Title { get; init; }
+    [MinLength(8), MaxLength(128)]
+    public string Address { get; init; }
+    [MinLength(10), MaxLength(12)]
+    public string Inn { get; init; }
+    [MinLength(11), MaxLength(12)]
+    public string? Phone { get; init; }
 
-    public CreateStoreDto() { }
-
-    public CreateStoreDto(string title, string address, string inn)
+    public CreateStoreRequest(string title, string address, string inn)
     {
         Title = title;
         Address = address;
@@ -48,10 +49,14 @@ public class CreateStoreDto
     }
 }
 
-public class UpdateStoreDto
+public class UpdateStoreRequest
 {
-    public string? Title { get; set; }
-    public string? Address { get; set; }
-    public string? Inn { get; set; }
-    public string? Phone { get; set; }
+    [MinLength(4), MaxLength(32)]
+    public string? Title { get; init; }
+    [MinLength(8), MaxLength(128)]
+    public string? Address { get; init; }
+    [MinLength(10), MaxLength(12)]
+    public string? Inn { get; init; }
+    [MinLength(11), MaxLength(12)]
+    public string? Phone { get; init; }
 }

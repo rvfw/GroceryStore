@@ -1,74 +1,63 @@
+using System.ComponentModel.DataAnnotations;
 using GroceryStoreApi.Models;
 
 namespace GroceryStoreApi.DTOs;
 
 public class ProductDto
 {
-    public int Id { get; set; }
-    public string Title { get; set; } = string.Empty;
-    public string? ImageUrl { get; set; }
-    public int CategoryId { get; set; }
-    public string CategoryTitle { get; set; } = string.Empty;
-    public int ProducerId { get; set; }
-    public string ProducerTitle { get; set; } = string.Empty;
-    public int? GradeId { get; set; }
-    public string? GradeTitle { get; set; }
-    public float? WeightG { get; set; }
-    public float? VolumeMl { get; set; }
+    public int Id { get; init;  }
+    public string Title { get; init; }
+    public string? ImageUrl { get; init; }
+    public int CategoryId { get; init; }
+    public string CategoryTitle { get; init; }
+    public int ProducerId { get; init; }
+    public string ProducerTitle { get; init; }
+    public int? GradeId { get; init; }
+    public string? GradeTitle { get; init; }
+    public int? WeightG { get; init; }
+    public int? VolumeMl { get; init; }
 
-    public ProductDto(Product product)
+    public ProductDto(Product product) : this(product.Id, product.Title, product.CategoryId, product.Category.Title,
+        product.ProducerId, product.Producer.Title, product.GradeId, product.Grade?.Title)
     {
-        Id = product.Id;
-        Title = product.Title;
         ImageUrl = product.ImageUrl;
-        CategoryId = product.CategoryId;
-        CategoryTitle = product.Category.Title;
-        ProducerId = product.ProducerId;
-        ProducerTitle = product.Producer.Title;
         WeightG = product.WeightG;
         VolumeMl = product.VolumeMl;
     }
 
-    public ProductDto(int id, string title, int categoryId, string categoryTitle, int producerId, string producerTitle)
+    public ProductDto(int id, string title, int categoryId, string? categoryTitle, int producerId, string? producerTitle, int? gradeId, string? gradeTitle)
     {
+        if(categoryTitle == null || producerTitle == null)
+            throw new ArgumentException("category and producer title cannot be null.");
         Id = id;
         Title = title;
         CategoryId = categoryId;
         CategoryTitle = categoryTitle;
         ProducerId = producerId;
         ProducerTitle = producerTitle;
+        GradeId = gradeId;
+        GradeTitle = gradeTitle;
     }
 }
 
-public class CreateProductDto
+public class CreateProductRequest
 {
-    public string Title { get; set; } = string.Empty;
-    public string? ImageUrl { get; set; }
-    public int CategoryId { get; set; }
-    public int ProducerId { get; set; }
-    public float? WeightG { get; set; }
-    public float? VolumeMl { get; set; }
-    public int? GradeId { get; set; }
+    [MinLength(4), MaxLength(32)]
+    public string Title { get; init; }
+    [MinLength(4), MaxLength(128)]
+    public string? ImageUrl { get; init; }
+    public int CategoryId { get; init; }
+    public int ProducerId { get; init; }
+    [Range(0, 1e6)]
+    public int? WeightG { get; init; }
+    [Range(0, 1e6)]
+    public int? VolumeMl { get; init; }
+    public int? GradeId { get; init; }
 
-    public CreateProductDto()
-    {
-    }
-
-    public CreateProductDto(string title, int categoryId, int producerId)
+    public CreateProductRequest(string title, int categoryId, int producerId)
     {
         Title = title;
         CategoryId = categoryId;
         ProducerId = producerId;
     }
-}
-
-public class UpdateProductDto
-{
-    public string? Title { get; set; }
-    public string? ImageUrl { get; set; }
-    public int? CategoryId { get; set; }
-    public int? ProducerId { get; set; }
-    public float? WeightG { get; set; }
-    public float? VolumeMl { get; set; }
-    public int? GradeId { get; set; }
 }

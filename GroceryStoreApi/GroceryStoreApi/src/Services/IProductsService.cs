@@ -6,14 +6,14 @@ public interface IProductsService
 {
     Task<IEnumerable<ProductDto>> GetAllAsync(int? categoryId = null, int? producerId = null);
     Task<ProductDto?> GetByIdAsync(int id);
-    Task<ProductDto> CreateAsync(CreateProductDto dto);
+    Task<ProductDto> CreateAsync(CreateProductRequest request);
     
     Task<IEnumerable<CategoryDto>> GetAllCategoriesAsync();
-    Task<CategoryDto> CreateCategoryAsync(CreateCategoryDto dto);
+    Task<CategoryDto> CreateCategoryAsync(CreateCategoryRequest request);
     
     Task<IEnumerable<ProducerDto>> GetAllProducersAsync();
-    Task<ProducerDto> CreateProducerAsync(CreateProducerDto dto);
+    Task<ProducerDto> CreateProducerAsync(CreateProducerRequest request);
     
     Task<IEnumerable<GradeDto>> GetAllGradesAsync();
-    Task<GradeDto> CreateGradeAsync(CreateGradeDto dto);
+    Task<GradeDto> CreateGradeAsync(CreateGradeRequest request);
 }

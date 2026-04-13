@@ -1,0 +1,178 @@
+### Stores API — тестирование всех эндпоинтов
+
+### === Stores ===
+
+# Создать магазин
+POST http://localhost:5000/api/v1/stores
+Content-Type: application/json
+
+{
+  "title": "Главный магазин",
+  "address": "г. Москва, ул. Ленина, д. 10",
+  "inn": "7701234567",
+  "phone": "+79001234567"
+}
+
+###
+
+# Создать второй магазин
+POST http://localhost:5000/api/v1/stores
+Content-Type: application/json
+
+{
+  "title": "Филиал №1",
+  "address": "г. Москва, пр. Мира, д. 25",
+  "inn": "7709876543",
+  "phone": "+79009876543"
+}
+
+###
+
+# Получить магазин по ID
+GET http://localhost:5000/api/v1/stores/1
+
+###
+
+# Получить несуществующий магазин (ожидается 404)
+GET http://localhost:5000/api/v1/stores/999
+
+###
+
+# Обновить магазин (частичное обновление)
+PATCH http://localhost:5000/api/v1/stores/1
+Content-Type: application/json
+
+{
+  "title": "Главный магазин (обновлён)",
+  "phone": "+79001112233"
+}
+
+###
+
+# Обновить несуществующий магазин (ожидается 404)
+PATCH http://localhost:5000/api/v1/stores/999
+Content-Type: application/json
+
+{
+  "title": "Не обновится"
+}
+
+###
+
+### === Groups ===
+
+# Создать группу в магазине
+POST http://localhost:5000/api/v1/stores/1/groups
+Content-Type: application/json
+
+{
+  "title": "Молочные продукты"
+}
+
+###
+
+# Создать вторую группу
+POST http://localhost:5000/api/v1/stores/1/groups
+Content-Type: application/json
+
+{
+  "title": "Бакалея"
+}
+
+###
+
+# Получить группы магазина
+GET http://localhost:5000/api/v1/stores/1/groups
+
+###
+
+# Получить группы несуществующего магазина (ожидается пустой список)
+GET http://localhost:5000/api/v1/stores/999/groups
+
+###
+
+### === Stock Items (Inventory) ===
+
+# Создать товар на складе (с группой)
+POST http://localhost:5000/api/v1/stores/1/inventory
+Content-Type: application/json
+
+{
+  "productId": 1,
+  "cost": 89.50,
+  "count": 100,
+  "groupId": 1
+}
+
+###
+
+# Создать товар на складе (без группы)
+POST http://localhost:5000/api/v1/stores/1/inventory
+Content-Type: application/json
+
+{
+  "productId": 2,
+  "cost": 65.00,
+  "count": 50
+}
+
+###
+
+# Получить все товары на складе магазина
+GET http://localhost:5000/api/v1/stores/1/inventory
+
+###
+
+# Получить конкретный товар на складе
+GET http://localhost:5000/api/v1/stores/1/inventory/1
+
+###
+
+# Получить несуществующий товар (ожидается 404)
+GET http://localhost:5000/api/v1/stores/1/inventory/999
+
+###
+
+# Обновить товар на складе (цена и группа)
+PATCH http://localhost:5000/api/v1/stores/1/inventory/1
+Content-Type: application/json
+
+{
+  "cost": 95.00,
+  "groupId": 2
+}
+
+###
+
+# Обновить только цену
+PATCH http://localhost:5000/api/v1/stores/1/inventory/1
+Content-Type: application/json
+
+{
+  "cost": 99.90
+}
+
+###
+
+# Обновить только группу
+PATCH http://localhost:5000/api/v1/stores/1/inventory/1
+Content-Type: application/json
+
+{
+  "groupId": 1
+}
+
+###
+
+# Обновить несуществующий товар (ожидается 404)
+PATCH http://localhost:5000/api/v1/stores/1/inventory/999
+Content-Type: application/json
+
+{
+  "cost": 100.00
+}
+
+###
+
+# Получить товары несуществующего магазина (ожидается пустой список)
+GET http://localhost:5000/api/v1/stores/999/inventory

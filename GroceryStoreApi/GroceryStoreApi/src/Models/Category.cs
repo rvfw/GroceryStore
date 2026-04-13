@@ -1,5 +1,3 @@
-using System.Text.Json.Serialization;
-
 namespace GroceryStoreApi.Models;
 
 public class Category

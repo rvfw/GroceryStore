@@ -50,13 +50,24 @@ public class StoresRepository(ApplicationDbContext context) : IStoresRepository
     {
         context.StockItems.Add(stockItem);
         await context.SaveChangesAsync();
-        return stockItem;
+
+        return await context.StockItems
+            .Include(si => si.Product)
+                .ThenInclude(p => p.Category)
+            .Include(si => si.Product)
+                .ThenInclude(p => p.Producer)
+            .Include(si => si.Group)
+            .FirstAsync(si => si.Id == stockItem.Id);
     }
 
     public async Task<IEnumerable<StockItem>> GetStockItemsAsync(int storeId)
     {
         return await context.StockItems
             .Include(si => si.Product)
+                .ThenInclude(p => p.Category)
+            .Include(si => si.Product)
+                .ThenInclude(p => p.Producer)
+            .Include(si => si.Group)
             .Where(si => si.StoreId == storeId)
             .ToListAsync();
     }
@@ -65,6 +76,10 @@ public class StoresRepository(ApplicationDbContext context) : IStoresRepository
     {
         return await context.StockItems
             .Include(si => si.Product)
+                .ThenInclude(p => p.Category)
+            .Include(si => si.Product)
+                .ThenInclude(p => p.Producer)
+            .Include(si => si.Group)
             .FirstOrDefaultAsync(si => si.StoreId == storeId && si.ProductId == productId);
     }
 

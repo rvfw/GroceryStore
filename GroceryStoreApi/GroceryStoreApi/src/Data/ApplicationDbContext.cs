@@ -37,7 +37,13 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.ToTable("groups");
             entity.HasKey(e => e.Id);
             entity.HasIndex(e => e.StoreId);
+
             entity.Property(e => e.Title).IsRequired().HasMaxLength(255);
+
+            entity.HasOne<Store>()
+                .WithMany()
+                .HasForeignKey(e => e.StoreId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Category>(entity =>
@@ -63,12 +69,17 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
         modelBuilder.Entity<Product>(entity =>
         {
-            entity.ToTable("products");
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Title).IsRequired().HasMaxLength(255);
             entity.Property(e => e.ImageUrl).HasMaxLength(500);
             entity.Property(e => e.WeightG).HasColumnName("weight_g");
             entity.Property(e => e.VolumeMl).HasColumnName("volume_ml");
+            
+            entity.ToTable("products", t =>
+            {
+                t.HasCheckConstraint("CK_Products_WeightG_Positive", "weight_g > 0");
+                t.HasCheckConstraint("CK_Products_VolumeMl_Positive", "volume_ml >= 0");
+            });
 
             entity.HasIndex(e => e.CategoryId);
             entity.HasIndex(e => e.ProducerId);
@@ -76,27 +87,34 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
             entity.HasOne<Category>(e => e.Category)
                 .WithMany()
-                .HasForeignKey(e => e.CategoryId);
+                .HasForeignKey(e => e.CategoryId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             entity.HasOne<Producer>(e => e.Producer)
                 .WithMany()
-                .HasForeignKey(e => e.ProducerId);
+                .HasForeignKey(e => e.ProducerId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             entity.HasOne<Grade>(e => e.Grade)
                 .WithMany()
-                .HasForeignKey(e => e.GradeId);
+                .HasForeignKey(e => e.GradeId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<StockItem>(entity =>
         {
-            entity.ToTable("stock_items");
+            entity.ToTable("stock_items", t =>
+            {
+                t.HasCheckConstraint("CK_StockItems_Cost_Positive", "cost >= 0");
+                t.HasCheckConstraint("CK_StockItems_Count_Positive", "count >= 0");
+            });
             entity.HasKey(e => e.Id);
-            entity.Property(e => e.Cost).IsRequired();
+            entity.Property(e => e.Cost).HasColumnType("decimal(18,2)").IsRequired();
             entity.Property(e => e.Count).IsRequired();
 
             entity.HasIndex(e => e.StoreId);
             entity.HasIndex(e => e.ProductId);
-            entity.HasIndex(e => new{e.StoreId, e.ProductId}).IsUnique();
+            entity.HasIndex(e => new { e.StoreId, e.ProductId }).IsUnique();
 
             entity.HasOne<Product>(e => e.Product)
                 .WithMany()
@@ -105,10 +123,11 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.HasOne<Store>()
                 .WithMany()
                 .HasForeignKey(e => e.StoreId);
-            
-            entity.HasOne<Group>(e => e.Group)
+
+            entity.HasOne(e => e.Group)
                 .WithMany()
-                .HasForeignKey(e => e.GroupId);
+                .HasForeignKey(e => e.GroupId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<DailySale>(entity =>
@@ -117,9 +136,21 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Date).HasColumnType("date").IsRequired();
             entity.Property(e => e.Quantity).IsRequired();
-            entity.Property(e => e.Income);
+            entity.Property(e => e.UnitCost).HasColumnType("decimal(18,2)").IsRequired();
+            entity.Property(e => e.UnitPrice).HasColumnType("decimal(18,2)").IsRequired();
+
+            entity.HasOne<Store>()
+                .WithMany()
+                .HasForeignKey(e => e.StoreId)
+                .OnDelete(DeleteBehavior.Restrict);
+            
+            entity.HasOne(e => e.Product)
+                .WithMany()
+                .HasForeignKey(e => e.ProductId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             entity.HasIndex(e => new { e.StoreId, e.Date });
+            entity.HasIndex(e => new { e.ProductId, e.Date });
         });
 
         modelBuilder.Entity<DailyLoss>(entity =>
@@ -127,7 +158,13 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.ToTable("daily_loss");
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Date).HasColumnType("date").IsRequired();
+            entity.Property(e => e.UnitCost).HasColumnType("decimal(18,2)").IsRequired();
             entity.Property(e => e.Quantity).IsRequired();
+
+            entity.HasOne(e => e.Product)
+                .WithMany()
+                .HasForeignKey(e => e.ProductId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             entity.HasIndex(e => new { e.StoreId, e.Date });
         });
@@ -138,7 +175,12 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Date).HasColumnType("date").IsRequired();
             entity.Property(e => e.Quantity).IsRequired();
-            entity.Property(e => e.Cost);
+            entity.Property(e => e.Cost).HasColumnType("decimal(18,2)").IsRequired();
+
+            entity.HasOne(e => e.Product)
+                .WithMany()
+                .HasForeignKey(e => e.ProductId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             entity.HasIndex(e => new { e.StoreId, e.Date });
         });

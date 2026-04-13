@@ -15,6 +15,6 @@ public class Product
     public int? GradeId { get; set; }
     public Grade? Grade { get; set; }
 
-    public float? WeightG { get; set; }
-    public float? VolumeMl { get; set; }
+    public int? WeightG { get; set; }
+    public int? VolumeMl { get; set; }
 }

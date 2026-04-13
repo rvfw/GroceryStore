@@ -9,9 +9,9 @@ namespace GroceryStoreApi.Controllers;
 public class StoresController(IStoresService storesService) : ControllerBase
 {
     [HttpPost]
-    public async Task<ActionResult<StoreDto>> Create([FromBody] CreateStoreDto dto)
+    public async Task<ActionResult<StoreDto>> Create([FromBody] CreateStoreRequest request)
     {
-        var store = await storesService.CreateAsync(dto);
+        var store = await storesService.CreateAsync(request);
         return CreatedAtAction(nameof(GetById), new { id = store.Id }, store);
     }
 
@@ -25,18 +25,18 @@ public class StoresController(IStoresService storesService) : ControllerBase
     }
 
     [HttpPatch("{id:int}")]
-    public async Task<ActionResult<StoreDto>> Update(int id, [FromBody] UpdateStoreDto dto)
+    public async Task<ActionResult<StoreDto>> Update(int id, [FromBody] UpdateStoreRequest request)
     {
-        var store = await storesService.UpdateAsync(id, dto);
+        var store = await storesService.UpdateAsync(id, request);
         if (store == null)
             return NotFound();
         return Ok(store);
     }
 
     [HttpPost("{id:int}/groups")]
-    public async Task<ActionResult<GroupDto>> AddGroup(int id, [FromBody] CreateGroupDto dto)
+    public async Task<ActionResult<GroupDto>> AddGroup(int id, [FromBody] CreateGroupRequest request)
     {
-        var group = await storesService.AddGroupAsync(id, dto);
+        var group = await storesService.AddGroupAsync(id, request);
         return CreatedAtAction(nameof(GetGroups), new { id }, group);
     }
 
@@ -48,10 +48,10 @@ public class StoresController(IStoresService storesService) : ControllerBase
     }
 
     [HttpPost("{id:int}/inventory")]
-    public async Task<ActionResult<StockItemDto>> CreateStockItem(int id, [FromBody] CreateStockItemDto dto)
+    public async Task<ActionResult<StockItemDto>> CreateStockItem(int id, [FromBody] CreateStockItemRequest request)
     {
-        var item = await storesService.CreateStockItemAsync(id, dto);
-        return CreatedAtAction(nameof(GetStockItem), new { id, product_id = item.Product.Id }, item);
+        var item = await storesService.CreateStockItemAsync(id, request);
+        return CreatedAtAction(nameof(GetStockItem), new { storeId = id, productId = item.Product.Id }, item);
     }
 
     [HttpGet("{id:int}/inventory")]

@@ -24,8 +24,8 @@ public class ProductsControllerTests
     {
         var products = new List<ProductDto>
         {
-            new ProductDto(1, "Молоко", 1, "Молоко", 1, "Завод"),
-            new ProductDto(2, "Кефир", 1, "Молоко", 1, "Завод")
+            new ProductDto(1, "Молоко", 1, "Молоко", 1, "Завод", null, null),
+            new ProductDto(2, "Кефир", 1, "Молоко", 1, "Завод", null, null)
         };
 
         _serviceMock.Setup(s => s.GetAllAsync(null, null))
@@ -52,7 +52,7 @@ public class ProductsControllerTests
     [Test]
     public async Task GetById_ExistingId_ReturnsOkResult()
     {
-        var product = new ProductDto(1, "Молоко", 1, "Молоко", 1, "Завод");
+        var product = new ProductDto(1, "Молоко", 1, "Молоко", 1, "Завод", null, null);
 
         _serviceMock.Setup(s => s.GetByIdAsync(1))
             .ReturnsAsync(product);
@@ -78,8 +78,8 @@ public class ProductsControllerTests
     [Test]
     public async Task Create_ValidDto_ReturnsCreatedAtAction()
     {
-        var dto = new CreateProductDto("Сыр", 1, 1);
-        var createdProduct = new ProductDto(1, "Сыр", 1, "Категория", 1, "Производитель");
+        var dto = new CreateProductRequest("Сыр", 1, 1);
+        var createdProduct = new ProductDto(1, "Сыр", 1, "Категория", 1, "Производитель", null, null);
 
         _serviceMock.Setup(s => s.CreateAsync(dto))
             .ReturnsAsync(createdProduct);
@@ -94,7 +94,7 @@ public class ProductsControllerTests
     [Test]
     public async Task CreateCategory_ValidDto_ReturnsCreatedAtAction()
     {
-        var dto = new CreateCategoryDto("Новая категория");
+        var dto = new CreateCategoryRequest("Новая категория");
         var createdCategory = new CategoryDto(1, "Новая категория");
 
         _serviceMock.Setup(s => s.CreateCategoryAsync(dto))
@@ -125,7 +125,7 @@ public class ProductsControllerTests
     [Test]
     public async Task CreateProducer_ValidDto_ReturnsCreatedAtAction()
     {
-        var dto = new CreateProducerDto("Новый производитель");
+        var dto = new CreateProducerRequest("Новый производитель");
         var createdProducer = new ProducerDto(1, "Новый производитель");
 
         _serviceMock.Setup(s => s.CreateProducerAsync(dto))
@@ -156,7 +156,7 @@ public class ProductsControllerTests
     [Test]
     public async Task CreateGrade_ValidDto_ReturnsCreatedAtAction()
     {
-        var dto = new CreateGradeDto("Высший сорт");
+        var dto = new CreateGradeRequest("Высший сорт");
         var createdGrade = new GradeDto(1, "Высший сорт");
 
         _serviceMock.Setup(s => s.CreateGradeAsync(dto))
@@ -222,8 +222,8 @@ public class ProductsControllerTests
     [Test]
     public async Task Create_WithGradeId_ReturnsCreatedAtAction()
     {
-        var dto = new CreateProductDto("Сыр", 1, 1) { GradeId = 2 };
-        var createdProduct = new ProductDto(1, "Сыр", 1, "Категория", 1, "Производитель") { GradeId = 2, GradeTitle = "Высший" };
+        var dto = new CreateProductRequest("Сыр", 1, 1) { GradeId = 2 };
+        var createdProduct = new ProductDto(1, "Сыр", 1, "Категория", 1, "Производитель", 2, "Высший");
 
         _serviceMock.Setup(s => s.CreateAsync(dto))
             .ReturnsAsync(createdProduct);

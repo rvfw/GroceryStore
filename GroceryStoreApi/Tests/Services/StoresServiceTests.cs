@@ -24,7 +24,7 @@ public class StoresServiceTests
     [Test]
     public async Task CreateAsync_ValidDto_CreatesStore()
     {
-        var dto = new CreateStoreDto("Магазин", "Адрес", "7700000001") { Phone = "+79001234567" };
+        var dto = new CreateStoreRequest("Магазин", "Адрес", "7700000001") { Phone = "+79001234567" };
         _repo.Setup(r => r.CreateAsync(It.IsAny<Store>()))
             .ReturnsAsync(new Store { Id = 1, Title = "Магазин", Address = "Адрес", Inn = "7700000001", Phone = "+79001234567" });
 
@@ -38,7 +38,7 @@ public class StoresServiceTests
     [Test]
     public async Task CreateAsync_PassesCorrectStoreToRepository()
     {
-        var dto = new CreateStoreDto("Тест", "Адрес", "7700000001") { Phone = "123" };
+        var dto = new CreateStoreRequest("Тест", "Адрес", "7700000001") { Phone = "123" };
         _repo.Setup(r => r.CreateAsync(It.IsAny<Store>()))
             .ReturnsAsync(new Store { Id = 1 });
 
@@ -79,7 +79,7 @@ public class StoresServiceTests
         _repo.Setup(r => r.UpdateAsync(1, It.IsAny<Store>()))
             .ReturnsAsync(new Store { Id = 1, Title = "Новое", Address = "Новый", Inn = "7700000002", Phone = "222" });
 
-        var result = await _service.UpdateAsync(1, new UpdateStoreDto { Title = "Новое", Phone = "222" });
+        var result = await _service.UpdateAsync(1, new UpdateStoreRequest { Title = "Новое", Phone = "222" });
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result!.Title, Is.EqualTo("Новое"));
@@ -90,7 +90,7 @@ public class StoresServiceTests
     {
         _repo.Setup(r => r.GetByIdAsync(999)).ReturnsAsync((Store?)null);
 
-        var result = await _service.UpdateAsync(999, new UpdateStoreDto { Title = "Новое" });
+        var result = await _service.UpdateAsync(999, new UpdateStoreRequest { Title = "Новое" });
 
         Assert.That(result, Is.Null);
         _repo.Verify(r => r.UpdateAsync(It.IsAny<int>(), It.IsAny<Store>()), Times.Never);
@@ -104,7 +104,7 @@ public class StoresServiceTests
         _repo.Setup(r => r.UpdateAsync(1, It.IsAny<Store>()))
             .ReturnsAsync((int _, Store s) => s);
 
-        await _service.UpdateAsync(1, new UpdateStoreDto { Title = "Новое" });
+        await _service.UpdateAsync(1, new UpdateStoreRequest { Title = "Новое" });
 
         _repo.Verify(r => r.UpdateAsync(1, It.Is<Store>(s =>
             s.Title == "Новое" && s.Address == "Старый" && s.Inn == "7700000001" && s.Phone == "111"
@@ -121,7 +121,7 @@ public class StoresServiceTests
         _repo.Setup(r => r.AddGroupToStoreAsync(It.IsAny<Group>()))
             .ReturnsAsync(new Group { Id = 1, StoreId = 5, Title = "Кондитерский" });
 
-        var result = await _service.AddGroupAsync(5, new CreateGroupDto("Кондитерский"));
+        var result = await _service.AddGroupAsync(5, new CreateGroupRequest(5, "Кондитерский"));
 
         Assert.That(result.Id, Is.EqualTo(1));
         Assert.That(result.Title, Is.EqualTo("Кондитерский"));
@@ -133,7 +133,7 @@ public class StoresServiceTests
         _repo.Setup(r => r.AddGroupToStoreAsync(It.IsAny<Group>()))
             .ReturnsAsync(new Group { Id = 1, StoreId = 5, Title = "Гастроном" });
 
-        await _service.AddGroupAsync(5, new CreateGroupDto("Гастроном"));
+        await _service.AddGroupAsync(5, new CreateGroupRequest(5, "Гастроном"));
 
         _repo.Verify(r => r.AddGroupToStoreAsync(It.Is<Group>(g =>
             g.StoreId == 5 && g.Title == "Гастроном"
@@ -170,10 +170,11 @@ public class StoresServiceTests
     public async Task CreateStockItemAsync_ValidDto_CreatesStockItem()
     {
         var product = CreateProduct();
+        var createdItem = new StockItem(5, 10, 150.50m, 100, 3) { Id = 1, Product = product };
         _repo.Setup(r => r.CreateStockItemAsync(It.IsAny<StockItem>()))
-            .ReturnsAsync(new StockItem(5, 10, 150.50m, 100, 3) { Product = product });
+            .ReturnsAsync(createdItem);
 
-        var result = await _service.CreateStockItemAsync(5, new CreateStockItemDto(10, 150.50m, 100, 3));
+        var result = await _service.CreateStockItemAsync(5, new CreateStockItemRequest(10, 150.50m, 100, 3));
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result.Cost, Is.EqualTo(150.50m));
@@ -186,10 +187,11 @@ public class StoresServiceTests
     public async Task CreateStockItemAsync_PassesStockItemWithStoreIdToRepository()
     {
         var product = CreateProduct();
+        var createdItem = new StockItem(5, 10, 200m, 50) { Id = 1, Product = product };
         _repo.Setup(r => r.CreateStockItemAsync(It.IsAny<StockItem>()))
-            .ReturnsAsync(new StockItem(5, 10, 200m, 50) { Product = product });
+            .ReturnsAsync(createdItem);
 
-        await _service.CreateStockItemAsync(5, new CreateStockItemDto(10, 200m, 50));
+        await _service.CreateStockItemAsync(5, new CreateStockItemRequest(10, 200m, 50));
 
         _repo.Verify(r => r.CreateStockItemAsync(It.Is<StockItem>(si =>
             si.StoreId == 5 && si.ProductId == 10 && si.Cost == 200m && si.Count == 50
@@ -306,10 +308,11 @@ public class StoresServiceTests
     public async Task CreateStockItemAsync_WithoutGroupId_CreatesStockItem()
     {
         var product = CreateProduct();
+        var createdItem = new StockItem(5, 10, 200m, 50) { Id = 1, Product = product };
         _repo.Setup(r => r.CreateStockItemAsync(It.IsAny<StockItem>()))
-            .ReturnsAsync(new StockItem(5, 10, 200m, 50) { Product = product });
+            .ReturnsAsync(createdItem);
 
-        var result = await _service.CreateStockItemAsync(5, new CreateStockItemDto(10, 200m, 50));
+        var result = await _service.CreateStockItemAsync(5, new CreateStockItemRequest(10, 200m, 50));
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result.Cost, Is.EqualTo(200m));
@@ -357,7 +360,7 @@ public class StoresServiceTests
         _repo.Setup(r => r.UpdateAsync(1, It.IsAny<Store>()))
             .ReturnsAsync((int _, Store s) => s);
 
-        await _service.UpdateAsync(1, new UpdateStoreDto { Title = "Новое" });
+        await _service.UpdateAsync(1, new UpdateStoreRequest { Title = "Новое" });
 
         _repo.Verify(r => r.UpdateAsync(1, It.Is<Store>(s =>
             s.Title == "Новое" &&
@@ -375,7 +378,7 @@ public class StoresServiceTests
         _repo.Setup(r => r.UpdateAsync(1, It.IsAny<Store>()))
             .ReturnsAsync((int _, Store s) => s);
 
-        await _service.UpdateAsync(1, new UpdateStoreDto { Phone = "999" });
+        await _service.UpdateAsync(1, new UpdateStoreRequest { Phone = "999" });
 
         _repo.Verify(r => r.UpdateAsync(1, It.Is<Store>(s =>
             s.Title == "Магазин" &&
@@ -389,10 +392,11 @@ public class StoresServiceTests
     public async Task CreateStockItemAsync_PassesGroupIdToRepository()
     {
         var product = CreateProduct();
+        var createdItem = new StockItem(5, 10, 200m, 50, 3) { Id = 1, Product = product };
         _repo.Setup(r => r.CreateStockItemAsync(It.IsAny<StockItem>()))
-            .ReturnsAsync(new StockItem(5, 10, 200m, 50, 3) { Product = product });
+            .ReturnsAsync(createdItem);
 
-        await _service.CreateStockItemAsync(5, new CreateStockItemDto(10, 200m, 50, 3));
+        await _service.CreateStockItemAsync(5, new CreateStockItemRequest(10, 200m, 50, 3));
 
         _repo.Verify(r => r.CreateStockItemAsync(It.Is<StockItem>(si =>
             si.StoreId == 5 && si.ProductId == 10 && si.GroupId == 3

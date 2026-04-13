@@ -1,9 +1,11 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace GroceryStoreApi.DTOs;
 
 public class CategoryDto
 {
-    public int Id { get; set; }
-    public string Title { get; set; } = string.Empty;
+    public int Id { get; init; }
+    public string Title { get; init; }
     
     public CategoryDto(int id, string title)
     {
@@ -12,11 +14,12 @@ public class CategoryDto
     }
 }
 
-public class CreateCategoryDto
+public class CreateCategoryRequest
 {
-    public string Title { get; set; } = string.Empty;
+    [Required, MinLength(4), MaxLength(32)]
+    public string Title { get; init; }
 
-    public CreateCategoryDto(string title)
+    public CreateCategoryRequest(string title)
     {
         Title = title;
     }

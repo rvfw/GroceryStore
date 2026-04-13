@@ -1,9 +1,12 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace GroceryStoreApi.DTOs;
 
 public class ProducerDto
 {
-    public int Id { get; set; }
-    public string Title { get; set; } = string.Empty;
+    public int Id { get; init; }
+    [MinLength(4), MaxLength(32)]
+    public string Title { get; init; }
 
     public ProducerDto(int id, string title)
     {
@@ -12,11 +15,12 @@ public class ProducerDto
     }
 }
 
-public class CreateProducerDto
+public class CreateProducerRequest
 {
-    public string Title { get; set; } = string.Empty;
+    [MinLength(4), MaxLength(32)]
+    public string Title { get; init; }
 
-    public CreateProducerDto(string title)
+    public CreateProducerRequest(string title)
     {
         Title = title;
     }

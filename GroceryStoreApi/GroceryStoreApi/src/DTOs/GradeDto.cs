@@ -1,9 +1,12 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace GroceryStoreApi.DTOs;
 
 public class GradeDto
 {
-    public int Id { get; set; }
-    public string Title { get; set; } = string.Empty;
+    public int Id { get; init; }
+    [Required, MinLength(4), MaxLength(32)]
+    public string Title { get; init; }
 
     public GradeDto(int id, string title)
     {
@@ -12,11 +15,12 @@ public class GradeDto
     }
 }
 
-public class CreateGradeDto
+public class CreateGradeRequest
 {
-    public string Title { get; set; } = string.Empty;
+    [Required, MinLength(4), MaxLength(32)]
+    public string Title { get; init; }
 
-    public CreateGradeDto(string title)
+    public CreateGradeRequest(string title)
     {
         Title = title;
     }

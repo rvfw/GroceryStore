@@ -56,23 +56,27 @@ namespace GroceryStoreApi.Migrations
                         .HasColumnType("date")
                         .HasColumnName("date");
 
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer")
+                        .HasColumnName("product_id");
+
                     b.Property<int>("Quantity")
                         .HasColumnType("integer")
                         .HasColumnName("quantity");
-
-                    b.Property<int>("StockItemId")
-                        .HasColumnType("integer")
-                        .HasColumnName("stock_item_id");
 
                     b.Property<int>("StoreId")
                         .HasColumnType("integer")
                         .HasColumnName("store_id");
 
+                    b.Property<decimal>("UnitCost")
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("unit_cost");
+
                     b.HasKey("Id")
                         .HasName("pk_daily_loss");
 
-                    b.HasIndex("StockItemId")
-                        .HasDatabaseName("ix_daily_loss_stock_item_id");
+                    b.HasIndex("ProductId")
+                        .HasDatabaseName("ix_daily_loss_product_id");
 
                     b.HasIndex("StoreId", "Date")
                         .HasDatabaseName("ix_daily_loss_store_id_date");
@@ -90,20 +94,20 @@ namespace GroceryStoreApi.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<decimal>("Cost")
-                        .HasColumnType("numeric")
+                        .HasColumnType("decimal(18,2)")
                         .HasColumnName("cost");
 
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date")
                         .HasColumnName("date");
 
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer")
+                        .HasColumnName("product_id");
+
                     b.Property<int>("Quantity")
                         .HasColumnType("integer")
                         .HasColumnName("quantity");
-
-                    b.Property<int>("StockItemId")
-                        .HasColumnType("integer")
-                        .HasColumnName("stock_item_id");
 
                     b.Property<int>("StoreId")
                         .HasColumnType("integer")
@@ -112,8 +116,8 @@ namespace GroceryStoreApi.Migrations
                     b.HasKey("Id")
                         .HasName("pk_daily_receipts");
 
-                    b.HasIndex("StockItemId")
-                        .HasDatabaseName("ix_daily_receipts_stock_item_id");
+                    b.HasIndex("ProductId")
+                        .HasDatabaseName("ix_daily_receipts_product_id");
 
                     b.HasIndex("StoreId", "Date")
                         .HasDatabaseName("ix_daily_receipts_store_id_date");
@@ -134,27 +138,31 @@ namespace GroceryStoreApi.Migrations
                         .HasColumnType("date")
                         .HasColumnName("date");
 
-                    b.Property<decimal>("Income")
-                        .HasColumnType("numeric")
-                        .HasColumnName("income");
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer")
+                        .HasColumnName("product_id");
 
                     b.Property<int>("Quantity")
                         .HasColumnType("integer")
                         .HasColumnName("quantity");
 
-                    b.Property<int>("StockItemId")
-                        .HasColumnType("integer")
-                        .HasColumnName("stock_item_id");
-
                     b.Property<int>("StoreId")
                         .HasColumnType("integer")
                         .HasColumnName("store_id");
 
+                    b.Property<decimal>("UnitCost")
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("unit_cost");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("unit_price");
+
                     b.HasKey("Id")
                         .HasName("pk_daily_sales");
 
-                    b.HasIndex("StockItemId")
-                        .HasDatabaseName("ix_daily_sales_stock_item_id");
+                    b.HasIndex("ProductId", "Date")
+                        .HasDatabaseName("ix_daily_sales_product_id_date");
 
                     b.HasIndex("StoreId", "Date")
                         .HasDatabaseName("ix_daily_sales_store_id_date");
@@ -192,6 +200,10 @@ namespace GroceryStoreApi.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("StoreId")
+                        .HasColumnType("integer")
+                        .HasColumnName("store_id");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -200,6 +212,9 @@ namespace GroceryStoreApi.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_groups");
+
+                    b.HasIndex("StoreId")
+                        .HasDatabaseName("ix_groups_store_id");
 
                     b.ToTable("groups", (string)null);
                 });
@@ -257,12 +272,12 @@ namespace GroceryStoreApi.Migrations
                         .HasColumnType("character varying(255)")
                         .HasColumnName("title");
 
-                    b.Property<float?>("VolumeMl")
-                        .HasColumnType("real")
+                    b.Property<int?>("VolumeMl")
+                        .HasColumnType("integer")
                         .HasColumnName("volume_ml");
 
-                    b.Property<float?>("WeightG")
-                        .HasColumnType("real")
+                    b.Property<int?>("WeightG")
+                        .HasColumnType("integer")
                         .HasColumnName("weight_g");
 
                     b.HasKey("Id")
@@ -277,7 +292,12 @@ namespace GroceryStoreApi.Migrations
                     b.HasIndex("ProducerId")
                         .HasDatabaseName("ix_products_producer_id");
 
-                    b.ToTable("products", (string)null);
+                    b.ToTable("products", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Products_VolumeMl_Positive", "volume_ml >= 0");
+
+                            t.HasCheckConstraint("CK_Products_WeightG_Positive", "weight_g > 0");
+                        });
                 });
 
             modelBuilder.Entity("GroceryStoreApi.Models.StockItem", b =>
@@ -290,7 +310,7 @@ namespace GroceryStoreApi.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<decimal>("Cost")
-                        .HasColumnType("numeric")
+                        .HasColumnType("decimal(18,2)")
                         .HasColumnName("cost");
 
                     b.Property<int>("Count")
@@ -321,7 +341,16 @@ namespace GroceryStoreApi.Migrations
                     b.HasIndex("StoreId")
                         .HasDatabaseName("ix_stock_items_store_id");
 
-                    b.ToTable("stock_items", (string)null);
+                    b.HasIndex("StoreId", "ProductId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_stock_items_store_id_product_id");
+
+                    b.ToTable("stock_items", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_StockItems_Cost_Positive", "cost >= 0");
+
+                            t.HasCheckConstraint("CK_StockItems_Count_Positive", "count >= 0");
+                        });
                 });
 
             modelBuilder.Entity("GroceryStoreApi.Models.Store", b =>
@@ -368,38 +397,55 @@ namespace GroceryStoreApi.Migrations
 
             modelBuilder.Entity("GroceryStoreApi.Models.DailyLoss", b =>
                 {
-                    b.HasOne("GroceryStoreApi.Models.StockItem", "StockItem")
+                    b.HasOne("GroceryStoreApi.Models.Product", "Product")
                         .WithMany()
-                        .HasForeignKey("StockItemId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_daily_loss_stock_items_stock_item_id");
+                        .HasConstraintName("fk_daily_loss_products_product_id");
 
-                    b.Navigation("StockItem");
+                    b.Navigation("Product");
                 });
 
             modelBuilder.Entity("GroceryStoreApi.Models.DailyReceipt", b =>
                 {
-                    b.HasOne("GroceryStoreApi.Models.StockItem", "StockItem")
+                    b.HasOne("GroceryStoreApi.Models.Product", "Product")
                         .WithMany()
-                        .HasForeignKey("StockItemId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_daily_receipts_stock_items_stock_item_id");
+                        .HasConstraintName("fk_daily_receipts_products_product_id");
 
-                    b.Navigation("StockItem");
+                    b.Navigation("Product");
                 });
 
             modelBuilder.Entity("GroceryStoreApi.Models.DailySale", b =>
                 {
-                    b.HasOne("GroceryStoreApi.Models.StockItem", "StockItem")
+                    b.HasOne("GroceryStoreApi.Models.Product", "Product")
                         .WithMany()
-                        .HasForeignKey("StockItemId")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_daily_sales_products_product_id");
+
+                    b.HasOne("GroceryStoreApi.Models.Store", null)
+                        .WithMany()
+                        .HasForeignKey("StoreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_daily_sales_stores_store_id");
+
+                    b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("GroceryStoreApi.Models.Group", b =>
+                {
+                    b.HasOne("GroceryStoreApi.Models.Store", null)
+                        .WithMany()
+                        .HasForeignKey("StoreId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
-                        .HasConstraintName("fk_daily_sales_stock_items_stock_item_id");
-
-                    b.Navigation("StockItem");
+                        .HasConstraintName("fk_groups_stores_store_id");
                 });
 
             modelBuilder.Entity("GroceryStoreApi.Models.Product", b =>
@@ -407,19 +453,20 @@ namespace GroceryStoreApi.Migrations
                     b.HasOne("GroceryStoreApi.Models.Category", "Category")
                         .WithMany()
                         .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_products_categories_category_id");
 
                     b.HasOne("GroceryStoreApi.Models.Grade", "Grade")
                         .WithMany()
                         .HasForeignKey("GradeId")
+                        .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_products_grades_grade_id");
 
                     b.HasOne("GroceryStoreApi.Models.Producer", "Producer")
                         .WithMany()
                         .HasForeignKey("ProducerId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_products_producers_producer_id");
 
@@ -435,6 +482,7 @@ namespace GroceryStoreApi.Migrations
                     b.HasOne("GroceryStoreApi.Models.Group", "Group")
                         .WithMany()
                         .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_stock_items_groups_group_id");
 
                     b.HasOne("GroceryStoreApi.Models.Product", "Product")

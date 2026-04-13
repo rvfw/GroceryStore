@@ -268,6 +268,8 @@ public class ProductsRepositoryTests
     [Test]
     public async Task GetAllCategoriesAsync_EmptyTable_ReturnsEmptyList()
     {
+        _context.Products.RemoveRange(_context.Products);
+        await _context.SaveChangesAsync();
         _context.Categories.RemoveRange(_context.Categories);
         await _context.SaveChangesAsync();
 
@@ -279,6 +281,8 @@ public class ProductsRepositoryTests
     [Test]
     public async Task GetAllProducersAsync_EmptyTable_ReturnsEmptyList()
     {
+        _context.Products.RemoveRange(_context.Products);
+        await _context.SaveChangesAsync();
         _context.Producers.RemoveRange(_context.Producers);
         await _context.SaveChangesAsync();
 

@@ -4,14 +4,14 @@ namespace GroceryStoreApi.Services;
 
 public interface IStoresService
 {
-    Task<StoreDto> CreateAsync(CreateStoreDto dto);
+    Task<StoreDto> CreateAsync(CreateStoreRequest request);
     Task<StoreDto?> GetByIdAsync(int id);
-    Task<StoreDto?> UpdateAsync(int id, UpdateStoreDto dto);
+    Task<StoreDto?> UpdateAsync(int id, UpdateStoreRequest request);
     
-    Task<GroupDto> AddGroupAsync(int storeId, CreateGroupDto dto);
+    Task<GroupDto> AddGroupAsync(int storeId, CreateGroupRequest request);
     Task<IEnumerable<GroupDto>> GetGroupsAsync(int storeId);
     
-    Task<StockItemDto> CreateStockItemAsync(int storeId, CreateStockItemDto dto);
+    Task<StockItemDto> CreateStockItemAsync(int storeId, CreateStockItemRequest request);
     Task<IEnumerable<StockItemDto>> GetStockItemsAsync(int storeId);
     Task<StockItemDto?> GetStockItemAsync(int storeId, int productId);
     Task<StockItemDto?> UpdateStockItemAsync(int storeId, int productId, UpdateStockItemDto dto);
