@@ -1,0 +1,61 @@
+### Operations API - operations and statistics
+
+@storeId = 1
+@productId = 1
+
+### Create daily sale
+POST http://localhost:5000/api/v1/stores/{{storeId}}/daily/sales
+Content-Type: application/json
+
+{
+  "productId": {{productId}},
+  "date": "2026-04-24",
+  "quantity": 3,
+  "unitPrice": 129.99
+}
+
+###
+
+### Create daily loss
+POST http://localhost:5000/api/v1/stores/{{storeId}}/daily/loss
+Content-Type: application/json
+
+{
+  "productId": {{productId}},
+  "date": "2026-04-24",
+  "quantity": 1
+}
+
+###
+
+### Create daily receipt
+POST http://localhost:5000/api/v1/stores/{{storeId}}/daily/receipts
+Content-Type: application/json
+
+{
+  "productId": {{productId}},
+  "date": "2026-04-24",
+  "quantity": 10,
+  "cost": 800.00
+}
+
+###
+
+### Get statistics for default period (last month)
+GET http://localhost:5000/api/v1/stores/{{storeId}}/statistics
+
+###
+
+### Get statistics with filters
+GET http://localhost:5000/api/v1/stores/{{storeId}}/statistics?from=2026-04-01&to=2026-04-24&product_id={{productId}}&department_id=1&category_id=1&producer_id=1
+
+###
+
+### Invalid date range (expected 400)
+GET http://localhost:5000/api/v1/stores/{{storeId}}/statistics?from=2026-04-25&to=2026-04-24
+
+###
+
+### Not found store (expected 404)
+GET http://localhost:5000/api/v1/stores/99999/statistics
+

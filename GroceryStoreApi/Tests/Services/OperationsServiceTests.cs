@@ -1,0 +1,181 @@
+using Ardalis.Result;
+using GroceryStoreApi.DTOs;
+using GroceryStoreApi.Models;
+using GroceryStoreApi.Repositories;
+using GroceryStoreApi.Services;
+using Moq;
+
+namespace Tests.Services;
+
+[TestFixture]
+public class OperationsServiceTests
+{
+    private Mock<IOperationsRepository> _repository = null!;
+    private OperationsService _service = null!;
+
+    [SetUp]
+    public void Setup()
+    {
+        _repository = new Mock<IOperationsRepository>();
+        _service = new OperationsService(_repository.Object);
+    }
+
+    [Test]
+    public async Task CreateSaleAsync_WhenCreated_MapsToDailySaleDto()
+    {
+        var request = new CreateDailySaleRequest
+        {
+            ProductId = 1,
+            Date = new DateOnly(2026, 4, 24),
+            Quantity = 3,
+            UnitPrice = 120m
+        };
+        _repository.Setup(r => r.CreateSaleAsync(It.IsAny<DailySale>()))
+            .ReturnsAsync(Result<DailySale>.Created(new DailySale
+            {
+                Id = 10,
+                StoreId = 5,
+                ProductId = 1,
+                Product = CreateProduct(1, "Milk"),
+                Date = request.Date,
+                Quantity = request.Quantity,
+                UnitCost = 90m,
+                UnitPrice = request.UnitPrice
+            }));
+
+        var result = await _service.CreateSaleAsync(5, request);
+
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Created));
+        Assert.That(result.Value.Id, Is.EqualTo(10));
+        Assert.That(result.Value.Product.Id, Is.EqualTo(1));
+        _repository.Verify(r => r.CreateSaleAsync(It.Is<DailySale>(s =>
+            s.StoreId == 5 &&
+            s.ProductId == request.ProductId &&
+            s.Quantity == request.Quantity &&
+            s.UnitPrice == request.UnitPrice
+        )), Times.Once);
+    }
+
+    [Test]
+    public async Task CreateLossAsync_WhenRepositoryNotFound_ReturnsNotFound()
+    {
+        var request = new CreateDailyLossRequest
+        {
+            ProductId = 999,
+            Date = new DateOnly(2026, 4, 24),
+            Quantity = 1
+        };
+        _repository.Setup(r => r.CreateLossAsync(It.IsAny<DailyLoss>()))
+            .ReturnsAsync(Result<DailyLoss>.NotFound("Stock item not found."));
+
+        var result = await _service.CreateLossAsync(5, request);
+
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.NotFound));
+    }
+
+    [Test]
+    public async Task CreateReceiptAsync_WhenCreated_MapsToDailyReceiptDto()
+    {
+        var request = new CreateDailyReceiptRequest
+        {
+            ProductId = 2,
+            Date = new DateOnly(2026, 4, 24),
+            Quantity = 10,
+            Cost = 500m
+        };
+        _repository.Setup(r => r.CreateReceiptAsync(It.IsAny<DailyReceipt>()))
+            .ReturnsAsync(Result<DailyReceipt>.Created(new DailyReceipt
+            {
+                Id = 11,
+                StoreId = 7,
+                ProductId = 2,
+                Product = CreateProduct(2, "Bread"),
+                Date = request.Date,
+                Quantity = request.Quantity,
+                Cost = request.Cost
+            }));
+
+        var result = await _service.CreateReceiptAsync(7, request);
+
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Created));
+        Assert.That(result.Value.Id, Is.EqualTo(11));
+        Assert.That(result.Value.Cost, Is.EqualTo(500m));
+    }
+
+    [Test]
+    public async Task GetStatisticsAsync_WhenFromGreaterThanTo_ReturnsInvalidAndDoesNotCallRepository()
+    {
+        var from = new DateOnly(2026, 4, 25);
+        var to = new DateOnly(2026, 4, 24);
+
+        var result = await _service.GetStatisticsAsync(5, from, to);
+
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Invalid));
+        _repository.Verify(r => r.GetStatisticsAsync(
+            It.IsAny<int>(),
+            It.IsAny<DateOnly>(),
+            It.IsAny<DateOnly>(),
+            It.IsAny<StatisticsFilters>()), Times.Never);
+    }
+
+    [Test]
+    public async Task GetStatisticsAsync_WhenValid_PassesFiltersToRepository()
+    {
+        var from = new DateOnly(2026, 4, 1);
+        var to = new DateOnly(2026, 4, 24);
+        _repository.Setup(r => r.GetStatisticsAsync(
+                5,
+                from,
+                to,
+                It.Is<StatisticsFilters>(f =>
+                    f.productId == 10 &&
+                    f.groupId == 20 &&
+                    f.categoryId == 30 &&
+                    f.producerId == 40)))
+            .ReturnsAsync(Result<StoreReportDto>.Success(new StoreReportDto
+            {
+                StoreId = 5,
+                From = from,
+                To = to,
+                ProductId = 10,
+                DepartmentId = 20,
+                CategoryId = 30,
+                ProducerId = 40,
+                Statistics = new StoreStatisticsDto()
+            }));
+
+        var result = await _service.GetStatisticsAsync(
+            5,
+            from,
+            to,
+            productId: 10,
+            departmentId: 20,
+            categoryId: 30,
+            producerId: 40);
+
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Ok));
+        Assert.That(result.Value.StoreId, Is.EqualTo(5));
+        _repository.Verify(r => r.GetStatisticsAsync(
+            5,
+            from,
+            to,
+            It.Is<StatisticsFilters>(f =>
+                f.productId == 10 &&
+                f.groupId == 20 &&
+                f.categoryId == 30 &&
+                f.producerId == 40)), Times.Once);
+    }
+
+    private static Product CreateProduct(int id, string title)
+    {
+        return new Product
+        {
+            Id = id,
+            Title = title,
+            CategoryId = 1,
+            Category = new Category { Id = 1, Title = "Category" },
+            ProducerId = 1,
+            Producer = new Producer { Id = 1, Title = "Producer" }
+        };
+    }
+}
