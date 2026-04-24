@@ -1,6 +1,6 @@
 namespace GroceryStoreApi.Models;
 
-public class DailyLoss
+public class DailyLoss : IHaveProductInfo
 {
     public int Id { get; set; }
     public int StoreId { get; set; }

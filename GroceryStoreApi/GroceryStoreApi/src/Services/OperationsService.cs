@@ -1,6 +1,92 @@
+using Ardalis.Result;
+using GroceryStoreApi.DTOs;
+using GroceryStoreApi.Models;
+using GroceryStoreApi.Repositories;
+using GroceryStoreApi.Utils;
+
 namespace GroceryStoreApi.Services;
 
-public class OperationsService
+public class OperationsService(IOperationsRepository repository) : IOperationsService
 {
+    public async Task<Result<DailySaleDto>> CreateSaleAsync(int storeId, CreateDailySaleRequest request)
+    {
+        var sale = new DailySale
+        {
+            StoreId = storeId,
+            ProductId = request.ProductId,
+            Date = request.Date,
+            Quantity = request.Quantity,
+            UnitPrice = request.UnitPrice
+        };
 
+        var result = await repository.CreateSaleAsync(sale);
+        return result.Status == ResultStatus.Created
+            ? Result<DailySaleDto>.Created(new DailySaleDto(result.Value), result.Location ?? string.Empty)
+            : result.MapFailure<DailySale, DailySaleDto>();
+    }
+
+    public async Task<Result<DailyLossDto>> CreateLossAsync(int storeId, CreateDailyLossRequest request)
+    {
+        var loss = new DailyLoss
+        {
+            StoreId = storeId,
+            ProductId = request.ProductId,
+            Date = request.Date,
+            Quantity = request.Quantity
+        };
+
+        var result = await repository.CreateLossAsync(loss);
+        return result.Status == ResultStatus.Created
+            ? Result<DailyLossDto>.Created(new DailyLossDto(result.Value), result.Location ?? string.Empty)
+            : result.MapFailure<DailyLoss, DailyLossDto>();
+    }
+
+    public async Task<Result<DailyReceiptDto>> CreateReceiptAsync(int storeId, CreateDailyReceiptRequest request)
+    {
+        var receipt = new DailyReceipt
+        {
+            StoreId = storeId,
+            ProductId = request.ProductId,
+            Date = request.Date,
+            Quantity = request.Quantity,
+            Cost = request.Cost
+        };
+
+        var result = await repository.CreateReceiptAsync(receipt);
+        return result.Status == ResultStatus.Created
+            ? Result<DailyReceiptDto>.Created(new DailyReceiptDto(result.Value), result.Location ?? string.Empty)
+            : result.MapFailure<DailyReceipt, DailyReceiptDto>();
+    }
+
+    public async Task<Result<StoreReportDto>> GetStatisticsAsync(
+        int storeId,
+        DateOnly? from = null,
+        DateOnly? to = null, 
+        int? productId = null,
+        int? departmentId = null, 
+        int? categoryId = null,
+        int? producerId = null)
+    {
+        var effectiveTo = to ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var effectiveFrom = from ?? effectiveTo.AddMonths(-1);
+
+        if (effectiveFrom > effectiveTo)
+        {
+            return Result<StoreReportDto>.Invalid(new ValidationError
+            {
+                Identifier = nameof(from),
+                ErrorMessage = "`from` must be less than or equal to `to`."
+            });
+        }
+
+        var filters = new StatisticsFilters()
+        {
+            categoryId = categoryId,
+            productId = productId,
+            groupId = departmentId,
+            producerId = producerId,
+        };
+
+        return await repository.GetStatisticsAsync(storeId, effectiveFrom, effectiveTo, filters);
+    }
 }

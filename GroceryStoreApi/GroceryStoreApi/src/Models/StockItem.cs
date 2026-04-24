@@ -1,6 +1,6 @@
 namespace GroceryStoreApi.Models;
 
-public class StockItem
+public class StockItem : IHaveProductInfo
 {
     public int Id { get; set; }
     public int StoreId { get; set; }

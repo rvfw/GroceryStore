@@ -14,6 +14,8 @@ builder.Services.AddScoped<IProductRepository, ProductsRepository>();
 builder.Services.AddScoped<IProductsService, ProductsService>();
 builder.Services.AddScoped<IStoresRepository, StoresRepository>();
 builder.Services.AddScoped<IStoresService, StoresService>();
+builder.Services.AddScoped<IOperationsRepository, OperationsRepository>();
+builder.Services.AddScoped<IOperationsService, OperationsService>();
 
 builder.Services.AddControllers();
 
