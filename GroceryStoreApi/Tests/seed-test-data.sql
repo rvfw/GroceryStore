@@ -1,0 +1,88 @@
+BEGIN;
+
+TRUNCATE TABLE
+    daily_sales,
+    daily_loss,
+    daily_receipts,
+    stock_items,
+    groups,
+    products,
+    categories,
+    producers,
+    grades,
+    stores
+RESTART IDENTITY CASCADE;
+
+-- Stores
+INSERT INTO stores (title, address, inn, phone) VALUES
+    ('Главный магазин', 'г. Самара, ул. Ленина, д. 10', '6311111111', '+79270000001'),
+    ('Филиал №1', 'г. Самара, ул. Молодогвардейская, д. 88', '6311111112', '+79270000002');
+
+-- Groups (departments)
+INSERT INTO groups (store_id, title) VALUES
+    (1, 'Молочный отдел'),
+    (1, 'Бакалея'),
+    (1, 'Кондитерский отдел'),
+    (2, 'Молочный отдел'),
+    (2, 'Бакалея');
+
+-- Dictionaries
+INSERT INTO categories (title) VALUES
+    ('Молочные продукты'),
+    ('Бакалея'),
+    ('Кондитерские изделия');
+
+INSERT INTO producers (title) VALUES
+    ('ООО Молзавод Самара'),
+    ('Makfa'),
+    ('Mars');
+
+INSERT INTO grades (title) VALUES
+    ('Высший сорт'),
+    ('Первый сорт');
+
+-- Products
+INSERT INTO products (title, image_url, category_id, producer_id, grade_id, weight_g, volume_ml) VALUES
+    ('Молоко 3.2%', 'https://placehold.co/200x200?text=Milk', 1, 1, 1, NULL, 1000),
+    ('Кефир 2.5%', 'https://placehold.co/200x200?text=Kefir', 1, 1, 1, NULL, 930),
+    ('Макароны Makfa перья', 'https://placehold.co/200x200?text=Pasta', 2, 2, 2, 450, NULL),
+    ('Рис длиннозерный', 'https://placehold.co/200x200?text=Rice', 2, 2, 2, 900, NULL),
+    ('Шоколадный батончик', 'https://placehold.co/200x200?text=Choco', 3, 3, NULL, 50, NULL),
+    ('Печенье овсяное', 'https://placehold.co/200x200?text=Cookies', 3, 3, NULL, 300, NULL);
+
+-- Stock items (current state)
+INSERT INTO stock_items (store_id, product_id, group_id, cost, count) VALUES
+    (1, 1, 1, 68.00, 120),
+    (1, 2, 1, 74.50, 80),
+    (1, 3, 2, 56.20, 150),
+    (1, 4, 2, 102.00, 70),
+    (1, 5, 3, 39.90, 200),
+    (1, 6, 3, 81.00, 60),
+    (2, 1, 4, 69.00, 90),
+    (2, 3, 5, 57.00, 110),
+    (2, 5, NULL, 40.50, 75);
+
+-- Daily sales
+INSERT INTO daily_sales (store_id, product_id, date, quantity, unit_cost, unit_price) VALUES
+    (1, 1, DATE '2026-04-20', 12, 68.00, 94.90),
+    (1, 2, DATE '2026-04-20', 8, 74.50, 103.00),
+    (1, 3, DATE '2026-04-21', 20, 56.20, 79.90),
+    (1, 5, DATE '2026-04-22', 30, 39.90, 59.90),
+    (2, 1, DATE '2026-04-21', 10, 69.00, 96.90),
+    (2, 3, DATE '2026-04-22', 15, 57.00, 82.00);
+
+-- Daily loss
+INSERT INTO daily_loss (store_id, product_id, date, quantity, unit_cost) VALUES
+    (1, 1, DATE '2026-04-21', 2, 68.00),
+    (1, 6, DATE '2026-04-22', 3, 81.00),
+    (2, 5, DATE '2026-04-22', 1, 40.50);
+
+-- Daily receipts
+INSERT INTO daily_receipts (store_id, product_id, date, quantity, cost) VALUES
+    (1, 1, DATE '2026-04-19', 40, 2560.00),
+    (1, 3, DATE '2026-04-19', 60, 3360.00),
+    (1, 5, DATE '2026-04-20', 100, 3990.00),
+    (2, 1, DATE '2026-04-20', 30, 2070.00),
+    (2, 5, DATE '2026-04-21', 40, 1620.00);
+
+COMMIT;

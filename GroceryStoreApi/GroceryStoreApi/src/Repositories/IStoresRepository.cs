@@ -4,6 +4,7 @@ namespace GroceryStoreApi.Repositories;
 
 public interface IStoresRepository
 {
+    Task<IEnumerable<Store>> GetAllAsync();
     Task<Store?> GetByIdAsync(int id);
     Task<Store> CreateAsync(Store store);
     Task<Store?> UpdateAsync(int id, Store store);

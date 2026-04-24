@@ -6,6 +6,12 @@ namespace GroceryStoreApi.Services;
 
 public class StoresService(IStoresRepository repository) : IStoresService
 {
+    public async Task<IEnumerable<StoreDto>> GetAllAsync()
+    {
+        var stores = await repository.GetAllAsync();
+        return stores.Select(s => new StoreDto(s));
+    }
+
     public async Task<StoreDto> CreateAsync(CreateStoreRequest request)
     {
         var store = new Store

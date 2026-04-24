@@ -38,10 +38,18 @@ await db.Database.OpenConnectionAsync();
 app.UseHttpsRedirection();
 app.MapControllers();
 
+app.UseCors(policy => policy
+    .WithOrigins(builder.Configuration["Frontend:Url"]!)
+    .AllowAnyMethod()
+    .AllowAnyHeader()
+    .AllowCredentials());
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI(c => { c.SwaggerEndpoint("/swagger/v1/swagger.json", "Grocery Service"); });
 }
+
+
 
 app.Run();

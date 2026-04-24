@@ -8,6 +8,13 @@ namespace GroceryStoreApi.Controllers;
 [Route("api/v1/[controller]")]
 public class StoresController(IStoresService storesService) : ControllerBase
 {
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<StoreDto>>> GetAll()
+    {
+        var stores = await storesService.GetAllAsync();
+        return Ok(stores);
+    }
+
     [HttpPost]
     public async Task<ActionResult<StoreDto>> Create([FromBody] CreateStoreRequest request)
     {

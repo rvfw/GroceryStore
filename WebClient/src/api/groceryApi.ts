@@ -1,0 +1,110 @@
+import { apiRequest } from "./client";
+import type {
+  CategoryDto,
+  CreateDailyLossRequest,
+  CreateDailyReceiptRequest,
+  CreateDailySaleRequest,
+  CreateGroupRequest,
+  CreateProductRequest,
+  CreateStockItemRequest,
+  CreateStoreRequest,
+  CreateTitleRequest,
+  DailyLossDto,
+  DailyReceiptDto,
+  DailySaleDto,
+  GradeDto,
+  GroupDto,
+  Id,
+  ProducerDto,
+  ProductDto,
+  StockItemDto,
+  StoreDto,
+  StoreReportDto,
+  UpdateStockItemRequest,
+  UpdateStoreRequest,
+} from "../types";
+
+function toQuery(params: Record<string, string | number | undefined | null>): string {
+  const search = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== "") {
+      search.set(key, String(value));
+    }
+  });
+  const query = search.toString();
+  return query ? `?${query}` : "";
+}
+
+export const groceryApi = {
+  getProducts: (categoryId?: Id, producerId?: Id) =>
+    apiRequest<ProductDto[]>(`/products${toQuery({ categoryId, producerId })}`),
+  createProduct: (body: CreateProductRequest) =>
+    apiRequest<ProductDto, CreateProductRequest>("/products", { method: "POST", body }),
+  getCategories: () => apiRequest<CategoryDto[]>("/products/categories"),
+  createCategory: (body: CreateTitleRequest) =>
+    apiRequest<CategoryDto, CreateTitleRequest>("/products/categories", { method: "POST", body }),
+  getProducers: () => apiRequest<ProducerDto[]>("/products/producers"),
+  createProducer: (body: CreateTitleRequest) =>
+    apiRequest<ProducerDto, CreateTitleRequest>("/products/producers", { method: "POST", body }),
+  getGrades: () => apiRequest<GradeDto[]>("/products/grades"),
+  createGrade: (body: CreateTitleRequest) =>
+    apiRequest<GradeDto, CreateTitleRequest>("/products/grades", { method: "POST", body }),
+
+  createStore: (body: CreateStoreRequest) =>
+    apiRequest<StoreDto, CreateStoreRequest>("/stores", { method: "POST", body }),
+  getStores: () => apiRequest<StoreDto[]>("/stores"),
+  getStoreById: (storeId: Id) => apiRequest<StoreDto>(`/stores/${storeId}`),
+  updateStore: (storeId: Id, body: UpdateStoreRequest) =>
+    apiRequest<StoreDto, UpdateStoreRequest>(`/stores/${storeId}`, { method: "PATCH", body }),
+  getGroups: (storeId: Id) => apiRequest<GroupDto[]>(`/stores/${storeId}/groups`),
+  createGroup: (storeId: Id, body: CreateGroupRequest) =>
+    apiRequest<GroupDto, CreateGroupRequest>(`/stores/${storeId}/groups`, { method: "POST", body }),
+  getInventory: (storeId: Id) => apiRequest<StockItemDto[]>(`/stores/${storeId}/inventory`),
+  createStockItem: (storeId: Id, body: CreateStockItemRequest) =>
+    apiRequest<StockItemDto, CreateStockItemRequest>(`/stores/${storeId}/inventory`, {
+      method: "POST",
+      body,
+    }),
+  updateStockItem: (storeId: Id, productId: Id, body: UpdateStockItemRequest) =>
+    apiRequest<StockItemDto, UpdateStockItemRequest>(`/stores/${storeId}/inventory/${productId}`, {
+      method: "PATCH",
+      body,
+    }),
+
+  createSale: (storeId: Id, body: CreateDailySaleRequest) =>
+    apiRequest<DailySaleDto, CreateDailySaleRequest>(`/stores/${storeId}/daily/sales`, {
+      method: "POST",
+      body,
+    }),
+  createLoss: (storeId: Id, body: CreateDailyLossRequest) =>
+    apiRequest<DailyLossDto, CreateDailyLossRequest>(`/stores/${storeId}/daily/loss`, {
+      method: "POST",
+      body,
+    }),
+  createReceipt: (storeId: Id, body: CreateDailyReceiptRequest) =>
+    apiRequest<DailyReceiptDto, CreateDailyReceiptRequest>(`/stores/${storeId}/daily/receipts`, {
+      method: "POST",
+      body,
+    }),
+  getStatistics: (
+    storeId: Id,
+    filters: {
+      from?: string;
+      to?: string;
+      productId?: Id;
+      departmentId?: Id;
+      categoryId?: Id;
+      producerId?: Id;
+    },
+  ) =>
+    apiRequest<StoreReportDto>(
+      `/stores/${storeId}/statistics${toQuery({
+        from: filters.from,
+        to: filters.to,
+        product_id: filters.productId,
+        department_id: filters.departmentId,
+        category_id: filters.categoryId,
+        producer_id: filters.producerId,
+      })}`,
+    ),
+};

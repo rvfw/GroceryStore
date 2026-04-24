@@ -4,6 +4,7 @@ namespace GroceryStoreApi.Services;
 
 public interface IStoresService
 {
+    Task<IEnumerable<StoreDto>> GetAllAsync();
     Task<StoreDto> CreateAsync(CreateStoreRequest request);
     Task<StoreDto?> GetByIdAsync(int id);
     Task<StoreDto?> UpdateAsync(int id, UpdateStoreRequest request);

@@ -23,6 +23,23 @@ public class StoresControllerTests
     #region Store
 
     [Test]
+    public async Task GetAll_ReturnsOkWithStores()
+    {
+        var stores = new List<StoreDto>
+        {
+            new(1, "Магазин 1", "Адрес 1", "7700000001"),
+            new(2, "Магазин 2", "Адрес 2", "7700000002")
+        };
+        _service.Setup(s => s.GetAllAsync()).ReturnsAsync(stores);
+
+        var result = await _controller.GetAll();
+
+        var ok = result.Result as OkObjectResult;
+        Assert.That(ok, Is.Not.Null);
+        Assert.That(ok!.Value, Is.EqualTo(stores));
+    }
+
+    [Test]
     public async Task Create_ValidDto_ReturnsCreatedAtAction()
     {
         var dto = new CreateStoreRequest("Магазин", "Адрес", "7700000001") { Phone = "+79001234567" };

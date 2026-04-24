@@ -6,6 +6,13 @@ namespace GroceryStoreApi.Repositories;
 
 public class StoresRepository(ApplicationDbContext context) : IStoresRepository
 {
+    public async Task<IEnumerable<Store>> GetAllAsync()
+    {
+        return await context.Stores
+            .OrderBy(s => s.Id)
+            .ToListAsync();
+    }
+
     public async Task<Store?> GetByIdAsync(int id)
     {
         return await context.Stores

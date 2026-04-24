@@ -22,6 +22,23 @@ public class StoresServiceTests
     #region Store
 
     [Test]
+    public async Task GetAllAsync_ReturnsStoreDtos()
+    {
+        _repo.Setup(r => r.GetAllAsync())
+            .ReturnsAsync(new List<Store>
+            {
+                new() { Id = 1, Title = "Магазин 1", Address = "Адрес 1", Inn = "7700000001" },
+                new() { Id = 2, Title = "Магазин 2", Address = "Адрес 2", Inn = "7700000002" }
+            });
+
+        var result = (await _service.GetAllAsync()).ToList();
+
+        Assert.That(result, Has.Count.EqualTo(2));
+        Assert.That(result[0].Id, Is.EqualTo(1));
+        Assert.That(result[1].Id, Is.EqualTo(2));
+    }
+
+    [Test]
     public async Task CreateAsync_ValidDto_CreatesStore()
     {
         var dto = new CreateStoreRequest("Магазин", "Адрес", "7700000001") { Phone = "+79001234567" };

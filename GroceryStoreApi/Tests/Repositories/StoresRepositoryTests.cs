@@ -28,6 +28,18 @@ public class StoresRepositoryTests
     #region Store
 
     [Test]
+    public async Task GetAllAsync_ReturnsStoresOrderedById()
+    {
+        await _repository.CreateAsync(new Store { Title = "Магазин 2", Address = "Адрес 2", Inn = "7700000002" });
+        await _repository.CreateAsync(new Store { Title = "Магазин 1", Address = "Адрес 1", Inn = "7700000001" });
+
+        var stores = (await _repository.GetAllAsync()).ToList();
+
+        Assert.That(stores, Has.Count.EqualTo(2));
+        Assert.That(stores[0].Id, Is.LessThan(stores[1].Id));
+    }
+
+    [Test]
     public async Task CreateAsync_ValidStore_CreatesStore()
     {
         var store = new Store { Title = "Главный", Address = "ул. Ленина, 10", Inn = "7701234567", Phone = "+79001234567" };
