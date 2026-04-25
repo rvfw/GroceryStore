@@ -111,23 +111,19 @@ public class OperationsRepository(ApplicationDbContext context) : IOperationsRep
             return storeExists.MapFailure<StoreReportDto>();
 
         var sales = await ApplyFilters(
-            context.DailySales
-                .Include(x => x.Product)
+            LoadAnalyticsAsync(context.DailySales)
                 .Where(x => x.StoreId == storeId && x.Date >= from && x.Date <= to), filters).ToListAsync();
 
         var losses = await ApplyFilters(
-            context.DailyLosses
-                .Include(x => x.Product)
+            LoadAnalyticsAsync(context.DailyLosses)
                 .Where(x => x.StoreId == storeId && x.Date >= from && x.Date <= to), filters).ToListAsync();
 
         var receipts = await ApplyFilters(
-            context.DailyReceipts
-                .Include(x => x.Product)
+            LoadAnalyticsAsync(context.DailyReceipts)
                 .Where(x => x.StoreId == storeId && x.Date >= from && x.Date <= to), filters).ToListAsync();
 
         var stockItems = await ApplyFilters(
-            context.StockItems
-                .Include(x => x.Product)
+                LoadAnalyticsAsync(context.StockItems)
                 .Where(x => x.StoreId == storeId), filters).ToListAsync();
         
         var salesRevenue = sales.Sum(x => (decimal?)(x.Quantity * x.UnitPrice)) ?? 0m;
@@ -156,7 +152,10 @@ public class OperationsRepository(ApplicationDbContext context) : IOperationsRep
             ProducerId = filters.producerId,
             CurrentStockQuantity = stockItems.Sum(x => (int?)x.Count) ?? 0,
             CurrentStockCost = stockItems.Sum(x => (decimal?)(x.Count * x.Cost)) ?? 0m,
-            Statistics = statistics
+            Statistics = statistics,
+            Sales = sales.Select(x=>new DailySaleDto(x)).ToList(),
+            Losses = losses.Select(x=>new DailyLossDto(x)).ToList(),
+            Receipts = receipts.Select(x=>new DailyReceiptDto(x)).ToList(),
         });
     }
 
@@ -166,7 +165,10 @@ public class OperationsRepository(ApplicationDbContext context) : IOperationsRep
             query = query.Where(x => x.ProductId == filters.productId.Value);
 
         if (filters.groupId.HasValue)
-            query = query.Where(x => context.StockItems.Any(si => si.Product.ProducerId == filters.groupId.Value));
+            query = query.Where(x => context.StockItems.Any(si =>
+                si.StoreId == x.StoreId &&
+                si.ProductId == x.ProductId &&
+                si.GroupId == filters.groupId.Value));
 
         if (filters.categoryId.HasValue)
             query = query.Where(x => x.Product.CategoryId == filters.categoryId.Value);

@@ -167,4 +167,7 @@ export interface StoreReportDto {
   currentStockQuantity: number;
   currentStockCost: number;
   statistics: StoreStatisticsDto;
+  sales: DailySaleDto[];
+  losses: DailyLossDto[];
+  receipts: DailyReceiptDto[];
 }

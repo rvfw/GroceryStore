@@ -17,8 +17,8 @@ public class ProductDto
     public int? WeightG { get; init; }
     public int? VolumeMl { get; init; }
 
-    public ProductDto(Product product) : this(product.Id, product.Title, product.CategoryId, product.Category.Title,
-        product.ProducerId, product.Producer.Title, product.GradeId, product.Grade?.Title)
+    public ProductDto(Product product) : this(product.Id, product.Title, product.CategoryId, product.Category?.Title,
+        product.ProducerId, product.Producer?.Title, product.GradeId, product.Grade?.Title)
     {
         ImageUrl = product.ImageUrl;
         WeightG = product.WeightG;
