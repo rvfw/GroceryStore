@@ -9,9 +9,13 @@ namespace GroceryStoreApi.Controllers;
 public class ProductsController(IProductsService productsService) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<ProductDto>>> GetAll([FromQuery] int? categoryId = null, [FromQuery] int? producerId = null)
+    public async Task<ActionResult<IEnumerable<ProductDto>>> GetProducts(
+        [FromQuery] int? categoryId = null,
+        [FromQuery] int? producerId = null,
+        [FromQuery] string query = "",
+        [FromQuery] int limit = 10)
     {
-        var products = await productsService.GetAllAsync(categoryId, producerId);
+        var products = await productsService.FindProductsAsync(categoryId, producerId, query, limit);
         return Ok(products);
     }
 
@@ -35,13 +39,15 @@ public class ProductsController(IProductsService productsService) : ControllerBa
     public async Task<ActionResult<CategoryDto>> CreateCategory([FromBody] CreateCategoryRequest request)
     {
         var category = await productsService.CreateCategoryAsync(request);
-        return CreatedAtAction(nameof(GetCategories), new { id = category.Id }, category);
+        return CreatedAtAction(nameof(FindCategories), new { id = category.Id }, category);
     }
 
     [HttpGet("categories")]
-    public async Task<ActionResult<IEnumerable<CategoryDto>>> GetCategories()
+    public async Task<ActionResult<IEnumerable<CategoryDto>>> FindCategories(
+        [FromQuery] string query = "",
+        [FromQuery] int limit = 10)
     {
-        var categories = await productsService.GetAllCategoriesAsync();
+        var categories = await productsService.FindCategoriesAsync(query, limit);
         return Ok(categories);
     }
 
@@ -49,13 +55,15 @@ public class ProductsController(IProductsService productsService) : ControllerBa
     public async Task<ActionResult<ProducerDto>> CreateProducer([FromBody] CreateProducerRequest request)
     {
         var producer = await productsService.CreateProducerAsync(request);
-        return CreatedAtAction(nameof(GetProducers), new { id = producer.Id }, producer);
+        return CreatedAtAction(nameof(FindProducers), new { id = producer.Id }, producer);
     }
 
     [HttpGet("producers")]
-    public async Task<ActionResult<IEnumerable<ProducerDto>>> GetProducers()
+    public async Task<ActionResult<IEnumerable<ProducerDto>>> FindProducers(
+        [FromQuery] string query = "",
+        [FromQuery] int limit = 10)
     {
-        var producers = await productsService.GetAllProducersAsync();
+        var producers = await productsService.FindProducersAsync(query, limit);
         return Ok(producers);
     }
 
@@ -63,13 +71,15 @@ public class ProductsController(IProductsService productsService) : ControllerBa
     public async Task<ActionResult<GradeDto>> CreateGrade([FromBody] CreateGradeRequest request)
     {
         var grade = await productsService.CreateGradeAsync(request);
-        return CreatedAtAction(nameof(GetGrades), new { id = grade.Id }, grade);
+        return CreatedAtAction(nameof(FindGrades), new { id = grade.Id }, grade);
     }
 
     [HttpGet("grades")]
-    public async Task<ActionResult<IEnumerable<GradeDto>>> GetGrades()
+    public async Task<ActionResult<IEnumerable<GradeDto>>> FindGrades(
+        [FromQuery] string query = "",
+        [FromQuery] int limit = 10)
     {
-        var grades = await productsService.GetAllGradesAsync();
+        var grades = await productsService.FindGradesAsync(query, limit);
         return Ok(grades);
     }
 }

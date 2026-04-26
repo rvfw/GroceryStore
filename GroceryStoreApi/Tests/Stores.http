@@ -2,6 +2,11 @@
 
 ### === Stores ===
 
+# Получить список всех магазинов
+GET http://localhost:5000/api/v1/stores
+
+###
+
 # Создать магазин
 POST http://localhost:5000/api/v1/stores
 Content-Type: application/json

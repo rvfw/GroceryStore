@@ -1,137 +1,156 @@
-### Products API — тестирование всех эндпоинтов
+### Products API — поиск и лимиты + базовые CRUD
 
-### === Categories ===
+@baseUrl = http://localhost:5000/api/v1
 
-# Создать категорию
-POST http://localhost:5000/api/v1/products/categories
+### === Prepare test data (optional) ===
+
+# Создать категорию для HTTP тестов
+POST {{baseUrl}}/products/categories
 Content-Type: application/json
 
 {
-  "title": "Молочные продукты"
+  "title": "HTTP Категория Молочная"
 }
 
 ###
 
-# Создать вторую категорию
-POST http://localhost:5000/api/v1/products/categories
+# Создать производителя для HTTP тестов
+POST {{baseUrl}}/products/producers
 Content-Type: application/json
 
 {
-  "title": "Бакалея"
+  "title": "HTTP Производитель Ферма"
 }
 
 ###
 
-# Получить все категории
-GET http://localhost:5000/api/v1/products/categories
-
-###
-
-### === Producers ===
-
-# Создать производителя
-POST http://localhost:5000/api/v1/products/producers
+# Создать сорт для HTTP тестов
+POST {{baseUrl}}/products/grades
 Content-Type: application/json
 
 {
-  "title": "Молочный завод №1"
+  "title": "HTTP Сорт Высший"
 }
 
 ###
 
-# Создать второго производителя
-POST http://localhost:5000/api/v1/products/producers
-Content-Type: application/json
+### === Categories search ===
 
-{
-  "title": "Макфа"
-}
+# Базовый список категорий (дефолтный limit=10)
+GET {{baseUrl}}/products/categories
 
 ###
 
-# Получить всех производителей
-GET http://localhost:5000/api/v1/products/producers
+# Поиск категорий по query (регистр не важен)
+GET {{baseUrl}}/products/categories?query=мол
 
 ###
 
-### === Grades ===
-
-# Создать сорт
-POST http://localhost:5000/api/v1/products/grades
-Content-Type: application/json
-
-{
-  "title": "Высший сорт"
-}
+# Поиск категорий с ограничением limit=2
+GET {{baseUrl}}/products/categories?query=о&limit=2
 
 ###
 
-# Получить все сорта
-GET http://localhost:5000/api/v1/products/grades
+# Пустой результат поиска категорий
+GET {{baseUrl}}/products/categories?query=zzz_not_found_zzz
+
+###
+
+# Нулевой лимит (ожидается пустой список)
+GET {{baseUrl}}/products/categories?limit=0
+
+###
+
+### === Producers search ===
+
+# Базовый список производителей
+GET {{baseUrl}}/products/producers
+
+###
+
+# Поиск производителей по query
+GET {{baseUrl}}/products/producers?query=фер
+
+###
+
+# Поиск производителей с лимитом 1
+GET {{baseUrl}}/products/producers?query=о&limit=1
+
+###
+
+# Отрицательный лимит (ожидается пустой список)
+GET {{baseUrl}}/products/producers?limit=-1
+
+###
+
+### === Grades search ===
+
+# Базовый список сортов
+GET {{baseUrl}}/products/grades
+
+###
+
+# Поиск сортов по query
+GET {{baseUrl}}/products/grades?query=выс
+
+###
+
+# Поиск сортов с лимитом 2
+GET {{baseUrl}}/products/grades?query=о&limit=2
 
 ###
 
 ### === Products ===
 
-# Создать продукт (с сортом)
-POST http://localhost:5000/api/v1/products
+# Создать продукт (обновите categoryId/producerId/gradeId при необходимости)
+POST {{baseUrl}}/products
 Content-Type: application/json
 
 {
-  "title": "Молоко Простоквашино 3.2%",
-  "imageUrl": "https://example.com/milk.jpg",
+  "title": "HTTP Молоко 3.2%",
+  "imageUrl": "https://example.com/http-milk.jpg",
   "categoryId": 1,
   "producerId": 1,
   "gradeId": 1,
-  "weightG": 1000,
-  "volumeMl": 0
+  "weightG": 1000
 }
 
 ###
 
-# Создать продукт (без сорта)
-POST http://localhost:5000/api/v1/products
-Content-Type: application/json
-
-{
-  "title": "Макароны Makfa рожки",
-  "imageUrl": "https://example.com/pasta.jpg",
-  "categoryId": 2,
-  "producerId": 2,
-  "weightG": 500
-}
+# Список продуктов без фильтров (дефолтный limit=10)
+GET {{baseUrl}}/products
 
 ###
 
-# Получить все продукты
-GET http://localhost:5000/api/v1/products
+# Поиск продуктов по query
+GET {{baseUrl}}/products?query=мол
+
+###
+
+# Поиск продуктов по query с limit=2
+GET {{baseUrl}}/products?query=о&limit=2
+
+###
+
+# Фильтрация по categoryId + producerId + query + limit
+GET {{baseUrl}}/products?categoryId=1&producerId=1&query=мол&limit=5
+
+###
+
+# Нулевой лимит (ожидается пустой список)
+GET {{baseUrl}}/products?limit=0
+
+###
+
+# Отрицательный лимит (ожидается пустой список)
+GET {{baseUrl}}/products?limit=-1
 
 ###
 
 # Получить продукт по ID
-GET http://localhost:5000/api/v1/products/1
+GET {{baseUrl}}/products/1
 
 ###
 
-# Получить продукт по несуществующему ID (ожидается 404)
-GET http://localhost:5000/api/v1/products/999
-
-###
-
-# Фильтрация по категории
-GET http://localhost:5000/api/v1/products?categoryId=1
-
-###
-
-# Фильтрация по производителю
-GET http://localhost:5000/api/v1/products?producerId=2
-
-###
-
-# Фильтрация по категории и производителю
-GET http://localhost:5000/api/v1/products?categoryId=1&producerId=1
-
-###
-
-# Фильтрация по несуществующей категории (ожидается пустой список)
-GET http://localhost:5000/api/v1/products?categoryId=999
+# Получить несуществующий продукт (ожидается 404)
+GET {{baseUrl}}/products/999999

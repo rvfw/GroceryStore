@@ -1,6 +1,6 @@
 namespace GroceryStoreApi.Models;
 
-public class Product
+public class Product : IHaveTitle
 {
     public int Id { get; set; }
     public string Title { get; set; } = string.Empty;

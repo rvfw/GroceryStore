@@ -1,6 +1,6 @@
 namespace GroceryStoreApi.Models;
 
-public class Group
+public class Group : IHaveTitle
 {
     public int Id { get; set; }
     public int StoreId { get; set; }

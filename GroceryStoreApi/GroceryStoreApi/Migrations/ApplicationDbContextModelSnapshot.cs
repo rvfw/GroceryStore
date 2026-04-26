@@ -20,6 +20,7 @@ namespace GroceryStoreApi.Migrations
                 .HasAnnotation("ProductVersion", "10.0.2")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("GroceryStoreApi.Models.Category", b =>
@@ -39,6 +40,12 @@ namespace GroceryStoreApi.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_categories");
+
+                    b.HasIndex("Title")
+                        .HasDatabaseName("ix_categories_title");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Title"), "GIN");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Title"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("categories", (string)null);
                 });
@@ -188,6 +195,12 @@ namespace GroceryStoreApi.Migrations
                     b.HasKey("Id")
                         .HasName("pk_grades");
 
+                    b.HasIndex("Title")
+                        .HasDatabaseName("ix_grades_title");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Title"), "GIN");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Title"), new[] { "gin_trgm_ops" });
+
                     b.ToTable("grades", (string)null);
                 });
 
@@ -216,6 +229,12 @@ namespace GroceryStoreApi.Migrations
                     b.HasIndex("StoreId")
                         .HasDatabaseName("ix_groups_store_id");
 
+                    b.HasIndex("Title")
+                        .HasDatabaseName("ix_groups_title");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Title"), "GIN");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Title"), new[] { "gin_trgm_ops" });
+
                     b.ToTable("groups", (string)null);
                 });
 
@@ -236,6 +255,12 @@ namespace GroceryStoreApi.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_producers");
+
+                    b.HasIndex("Title")
+                        .HasDatabaseName("ix_producers_title");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Title"), "GIN");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Title"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("producers", (string)null);
                 });
@@ -291,6 +316,12 @@ namespace GroceryStoreApi.Migrations
 
                     b.HasIndex("ProducerId")
                         .HasDatabaseName("ix_products_producer_id");
+
+                    b.HasIndex("Title")
+                        .HasDatabaseName("ix_products_title");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Title"), "GIN");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Title"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("products", null, t =>
                         {
@@ -391,6 +422,12 @@ namespace GroceryStoreApi.Migrations
                     b.HasIndex("Inn")
                         .IsUnique()
                         .HasDatabaseName("ix_stores_inn");
+
+                    b.HasIndex("Title")
+                        .HasDatabaseName("ix_stores_title");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Title"), "GIN");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Title"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("stores", (string)null);
                 });

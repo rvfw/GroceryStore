@@ -6,9 +6,10 @@ namespace GroceryStoreApi.Services;
 
 public class ProductsService(IProductRepository repository) : IProductsService
 {
-    public async Task<IEnumerable<ProductDto>> GetAllAsync(int? categoryId = null, int? producerId = null)
+    public async Task<IEnumerable<ProductDto>> FindProductsAsync(int? categoryId = null, int? producerId = null,
+        string? query = "", int limit = 10)
     {
-        var products = await repository.GetAllAsync(categoryId, producerId);
+        var products = await repository.FindProductsAsync(categoryId, producerId, query, limit);
         return products.Select(MapToDto);
     }
 
@@ -35,9 +36,9 @@ public class ProductsService(IProductRepository repository) : IProductsService
         return MapToDto(createdProduct);
     }
 
-    public async Task<IEnumerable<CategoryDto>> GetAllCategoriesAsync()
+    public async Task<IEnumerable<CategoryDto>> FindCategoriesAsync(string query = "", int limit = 10)
     {
-        var categories = await repository.GetAllCategoriesAsync();
+        var categories = await repository.FindCategoriesAsync(query, limit);
         return categories.Select(c => new CategoryDto(c.Id, c.Title));
     }
 
@@ -48,9 +49,9 @@ public class ProductsService(IProductRepository repository) : IProductsService
         return new CategoryDto(createdCategory.Id, createdCategory.Title);
     }
 
-    public async Task<IEnumerable<ProducerDto>> GetAllProducersAsync()
+    public async Task<IEnumerable<ProducerDto>> FindProducersAsync(string query = "", int limit = 10)
     {
-        var producers = await repository.GetAllProducersAsync();
+        var producers = await repository.FindProducersAsync(query, limit);
         return producers.Select(p => new ProducerDto(p.Id, p.Title));
     }
 
@@ -61,9 +62,9 @@ public class ProductsService(IProductRepository repository) : IProductsService
         return new ProducerDto(createdProducer.Id, createdProducer.Title);
     }
 
-    public async Task<IEnumerable<GradeDto>> GetAllGradesAsync()
+    public async Task<IEnumerable<GradeDto>> FindGradesAsync(string query = "", int limit = 10)
     {
-        var grades = await repository.GetAllGradesAsync();
+        var grades = await repository.FindGradesAsync(query, limit);
         return grades.Select(g => new GradeDto(g.Id, g.Title));
     }
 

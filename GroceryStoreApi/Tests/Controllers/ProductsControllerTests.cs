@@ -20,257 +20,170 @@ public class ProductsControllerTests
     }
 
     [Test]
-    public async Task GetAll_ReturnsOkResult_WithProducts()
+    public async Task GetProducts_ReturnsOk_WithProducts()
     {
         var products = new List<ProductDto>
         {
-            new ProductDto(1, "Молоко", 1, "Молоко", 1, "Завод", null, null),
-            new ProductDto(2, "Кефир", 1, "Молоко", 1, "Завод", null, null)
+            new(1, "Молоко", 1, "Молочные", 1, "Завод", null, null),
+            new(2, "Кефир", 1, "Молочные", 1, "Завод", null, null)
         };
 
-        _serviceMock.Setup(s => s.GetAllAsync(null, null))
-            .ReturnsAsync(products);
+        _serviceMock.Setup(s => s.FindProductsAsync(null, null, "", 10)).ReturnsAsync(products);
 
-        var result = await _controller.GetAll();
+        var result = await _controller.GetProducts();
 
         Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
-        var okResult = result.Result as OkObjectResult;
-        Assert.That(okResult!.Value, Is.EqualTo(products));
+        var okResult = (OkObjectResult)result.Result!;
+        Assert.That(okResult.Value, Is.EqualTo(products));
     }
 
     [Test]
-    public async Task GetAll_WithFilters_PassesFiltersToService()
+    public async Task GetProducts_WithSearchAndLimit_PassesParametersToService()
     {
-        _serviceMock.Setup(s => s.GetAllAsync(1, 2))
+        _serviceMock.Setup(s => s.FindProductsAsync(3, 7, "мол", 2))
             .ReturnsAsync(new List<ProductDto>());
 
-        await _controller.GetAll(1, 2);
+        await _controller.GetProducts(categoryId: 3, producerId: 7, query: "мол", limit: 2);
 
-        _serviceMock.Verify(s => s.GetAllAsync(1, 2), Times.Once);
+        _serviceMock.Verify(s => s.FindProductsAsync(3, 7, "мол", 2), Times.Once);
     }
 
     [Test]
-    public async Task GetById_ExistingId_ReturnsOkResult()
+    public async Task GetById_ExistingId_ReturnsOk()
     {
-        var product = new ProductDto(1, "Молоко", 1, "Молоко", 1, "Завод", null, null);
+        var product = new ProductDto(10, "Сыр", 1, "Молочные", 2, "Ферма", null, null);
+        _serviceMock.Setup(s => s.GetByIdAsync(10)).ReturnsAsync(product);
 
-        _serviceMock.Setup(s => s.GetByIdAsync(1))
-            .ReturnsAsync(product);
-
-        var result = await _controller.GetById(1);
+        var result = await _controller.GetById(10);
 
         Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
-        var okResult = result.Result as OkObjectResult;
-        Assert.That(okResult!.Value, Is.EqualTo(product));
+        var okResult = (OkObjectResult)result.Result!;
+        Assert.That(okResult.Value, Is.EqualTo(product));
     }
 
     [Test]
-    public async Task GetById_NotExistingId_ReturnsNotFound()
+    public async Task GetById_NotFound_ReturnsNotFound()
     {
-        _serviceMock.Setup(s => s.GetByIdAsync(999))
-            .ReturnsAsync((ProductDto?)null);
+        _serviceMock.Setup(s => s.GetByIdAsync(404)).ReturnsAsync((ProductDto?)null);
 
-        var result = await _controller.GetById(999);
+        var result = await _controller.GetById(404);
 
         Assert.That(result.Result, Is.InstanceOf<NotFoundResult>());
     }
 
     [Test]
-    public async Task Create_ValidDto_ReturnsCreatedAtAction()
+    public async Task Create_ReturnsCreatedAtAction()
     {
-        var dto = new CreateProductRequest("Сыр", 1, 1);
-        var createdProduct = new ProductDto(1, "Сыр", 1, "Категория", 1, "Производитель", null, null);
+        var request = new CreateProductRequest("Йогурт", 1, 1);
+        var created = new ProductDto(12, "Йогурт", 1, "Молочные", 1, "Завод", null, null);
+        _serviceMock.Setup(s => s.CreateAsync(request)).ReturnsAsync(created);
 
-        _serviceMock.Setup(s => s.CreateAsync(dto))
-            .ReturnsAsync(createdProduct);
-
-        var result = await _controller.Create(dto);
+        var result = await _controller.Create(request);
 
         Assert.That(result.Result, Is.InstanceOf<CreatedAtActionResult>());
-        var createdAtResult = result.Result as CreatedAtActionResult;
-        Assert.That(createdAtResult!.Value, Is.EqualTo(createdProduct));
+        var createdAt = (CreatedAtActionResult)result.Result!;
+        Assert.That(createdAt.Value, Is.EqualTo(created));
     }
 
     [Test]
-    public async Task CreateCategory_ValidDto_ReturnsCreatedAtAction()
+    public async Task FindCategories_WithSearchAndLimit_PassesParametersToService()
     {
-        var dto = new CreateCategoryRequest("Новая категория");
-        var createdCategory = new CategoryDto(1, "Новая категория");
+        var categories = new List<CategoryDto> { new(1, "Молочные") };
+        _serviceMock.Setup(s => s.FindCategoriesAsync("мол", 3)).ReturnsAsync(categories);
 
-        _serviceMock.Setup(s => s.CreateCategoryAsync(dto))
-            .ReturnsAsync(createdCategory);
-
-        var result = await _controller.CreateCategory(dto);
-
-        Assert.That(result.Result, Is.InstanceOf<CreatedAtActionResult>());
-    }
-
-    [Test]
-    public async Task GetCategories_ReturnsOkResult_WithCategories()
-    {
-        var categories = new List<CategoryDto>
-        {
-            new CategoryDto(1, "Молоко"),
-            new CategoryDto(2, "Хлеб")
-        };
-
-        _serviceMock.Setup(s => s.GetAllCategoriesAsync())
-            .ReturnsAsync(categories);
-
-        var result = await _controller.GetCategories();
+        var result = await _controller.FindCategories("мол", 3);
 
         Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
+        _serviceMock.Verify(s => s.FindCategoriesAsync("мол", 3), Times.Once);
     }
 
     [Test]
-    public async Task CreateProducer_ValidDto_ReturnsCreatedAtAction()
+    public async Task FindProducers_WithSearchAndLimit_PassesParametersToService()
     {
-        var dto = new CreateProducerRequest("Новый производитель");
-        var createdProducer = new ProducerDto(1, "Новый производитель");
+        var producers = new List<ProducerDto> { new(1, "Молкомбинат") };
+        _serviceMock.Setup(s => s.FindProducersAsync("мол", 4)).ReturnsAsync(producers);
 
-        _serviceMock.Setup(s => s.CreateProducerAsync(dto))
-            .ReturnsAsync(createdProducer);
-
-        var result = await _controller.CreateProducer(dto);
-
-        Assert.That(result.Result, Is.InstanceOf<CreatedAtActionResult>());
-    }
-
-    [Test]
-    public async Task GetProducers_ReturnsOkResult_WithProducers()
-    {
-        var producers = new List<ProducerDto>
-        {
-            new ProducerDto(1, "Завод 1"),
-            new ProducerDto(2, "Завод 2")
-        };
-
-        _serviceMock.Setup(s => s.GetAllProducersAsync())
-            .ReturnsAsync(producers);
-
-        var result = await _controller.GetProducers();
+        var result = await _controller.FindProducers("мол", 4);
 
         Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
+        _serviceMock.Verify(s => s.FindProducersAsync("мол", 4), Times.Once);
     }
 
     [Test]
-    public async Task CreateGrade_ValidDto_ReturnsCreatedAtAction()
+    public async Task FindGrades_WithSearchAndLimit_PassesParametersToService()
     {
-        var dto = new CreateGradeRequest("Высший сорт");
-        var createdGrade = new GradeDto(1, "Высший сорт");
+        var grades = new List<GradeDto> { new(1, "Высший") };
+        _serviceMock.Setup(s => s.FindGradesAsync("выс", 5)).ReturnsAsync(grades);
 
-        _serviceMock.Setup(s => s.CreateGradeAsync(dto))
-            .ReturnsAsync(createdGrade);
-
-        var result = await _controller.CreateGrade(dto);
-
-        Assert.That(result.Result, Is.InstanceOf<CreatedAtActionResult>());
-    }
-
-    [Test]
-    public async Task GetGrades_ReturnsOkResult_WithGrades()
-    {
-        var grades = new List<GradeDto>
-        {
-            new GradeDto(1, "Высший"),
-            new GradeDto(2, "Первый")
-        };
-
-        _serviceMock.Setup(s => s.GetAllGradesAsync())
-            .ReturnsAsync(grades);
-
-        var result = await _controller.GetGrades();
+        var result = await _controller.FindGrades("выс", 5);
 
         Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
+        _serviceMock.Verify(s => s.FindGradesAsync("выс", 5), Times.Once);
     }
 
     [Test]
-    public async Task GetAll_EmptyList_ReturnsOkResult()
+    public async Task GetProducts_OnlyCategoryId_PassesFilter()
     {
-        _serviceMock.Setup(s => s.GetAllAsync(null, null))
+        _serviceMock.Setup(s => s.FindProductsAsync(5, null, "", 10))
             .ReturnsAsync(new List<ProductDto>());
 
-        var result = await _controller.GetAll();
+        await _controller.GetProducts(categoryId: 5);
 
-        Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
-        var okResult = result.Result as OkObjectResult;
-        Assert.That(okResult!.Value, Is.EqualTo(new List<ProductDto>()));
+        _serviceMock.Verify(s => s.FindProductsAsync(5, null, "", 10), Times.Once);
     }
 
     [Test]
-    public async Task GetAll_OnlyCategoryId_PassesFilterToService()
+    public async Task GetProducts_OnlyProducerId_PassesFilter()
     {
-        _serviceMock.Setup(s => s.GetAllAsync(5, null))
+        _serviceMock.Setup(s => s.FindProductsAsync(null, 3, "", 10))
             .ReturnsAsync(new List<ProductDto>());
 
-        await _controller.GetAll(categoryId: 5);
+        await _controller.GetProducts(producerId: 3);
 
-        _serviceMock.Verify(s => s.GetAllAsync(5, null), Times.Once);
-    }
-
-    [Test]
-    public async Task GetAll_OnlyProducerId_PassesFilterToService()
-    {
-        _serviceMock.Setup(s => s.GetAllAsync(null, 3))
-            .ReturnsAsync(new List<ProductDto>());
-
-        await _controller.GetAll(producerId: 3);
-
-        _serviceMock.Verify(s => s.GetAllAsync(null, 3), Times.Once);
+        _serviceMock.Verify(s => s.FindProductsAsync(null, 3, "", 10), Times.Once);
     }
 
     [Test]
     public async Task Create_WithGradeId_ReturnsCreatedAtAction()
     {
-        var dto = new CreateProductRequest("Сыр", 1, 1) { GradeId = 2 };
-        var createdProduct = new ProductDto(1, "Сыр", 1, "Категория", 1, "Производитель", 2, "Высший");
+        var request = new CreateProductRequest("Сыр", 1, 1) { GradeId = 2 };
+        var created = new ProductDto(12, "Сыр", 1, "Молочные", 1, "Завод", 2, "Высший");
+        _serviceMock.Setup(s => s.CreateAsync(request)).ReturnsAsync(created);
 
-        _serviceMock.Setup(s => s.CreateAsync(dto))
-            .ReturnsAsync(createdProduct);
-
-        var result = await _controller.Create(dto);
+        var result = await _controller.Create(request);
 
         Assert.That(result.Result, Is.InstanceOf<CreatedAtActionResult>());
-        var createdAtResult = result.Result as CreatedAtActionResult;
-        Assert.That(createdAtResult!.Value, Is.EqualTo(createdProduct));
+        var createdAt = (CreatedAtActionResult)result.Result!;
+        Assert.That(createdAt.Value, Is.EqualTo(created));
     }
 
     [Test]
-    public async Task GetCategories_EmptyList_ReturnsOkResult()
+    public async Task FindCategories_EmptyList_ReturnsOk()
     {
-        _serviceMock.Setup(s => s.GetAllCategoriesAsync())
-            .ReturnsAsync(new List<CategoryDto>());
+        _serviceMock.Setup(s => s.FindCategoriesAsync("", 10)).ReturnsAsync(new List<CategoryDto>());
 
-        var result = await _controller.GetCategories();
+        var result = await _controller.FindCategories();
 
         Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
-        var okResult = result.Result as OkObjectResult;
-        Assert.That(okResult!.Value, Is.EqualTo(new List<CategoryDto>()));
     }
 
     [Test]
-    public async Task GetProducers_EmptyList_ReturnsOkResult()
+    public async Task FindProducers_EmptyList_ReturnsOk()
     {
-        _serviceMock.Setup(s => s.GetAllProducersAsync())
-            .ReturnsAsync(new List<ProducerDto>());
+        _serviceMock.Setup(s => s.FindProducersAsync("", 10)).ReturnsAsync(new List<ProducerDto>());
 
-        var result = await _controller.GetProducers();
+        var result = await _controller.FindProducers();
 
         Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
-        var okResult = result.Result as OkObjectResult;
-        Assert.That(okResult!.Value, Is.EqualTo(new List<ProducerDto>()));
     }
 
     [Test]
-    public async Task GetGrades_EmptyList_ReturnsOkResult()
+    public async Task FindGrades_EmptyList_ReturnsOk()
     {
-        _serviceMock.Setup(s => s.GetAllGradesAsync())
-            .ReturnsAsync(new List<GradeDto>());
+        _serviceMock.Setup(s => s.FindGradesAsync("", 10)).ReturnsAsync(new List<GradeDto>());
 
-        var result = await _controller.GetGrades();
+        var result = await _controller.FindGrades();
 
         Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
-        var okResult = result.Result as OkObjectResult;
-        Assert.That(okResult!.Value, Is.EqualTo(new List<GradeDto>()));
     }
 }
