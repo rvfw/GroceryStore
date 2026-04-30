@@ -28,7 +28,7 @@ export default function App() {
 
   const loadProducts = async () => {
     try {
-      const list = await groceryApi.getProducts();
+      const list = await groceryApi.getProducts({ limit: 500 });
       setProducts(list);
       setGlobalError(null);
     } catch (e) {

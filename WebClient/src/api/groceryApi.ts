@@ -36,17 +36,27 @@ function toQuery(params: Record<string, string | number | undefined | null>): st
 }
 
 export const groceryApi = {
-  getProducts: (categoryId?: Id, producerId?: Id) =>
-    apiRequest<ProductDto[]>(`/products${toQuery({ categoryId, producerId })}`),
+  getProducts: (params?: { categoryId?: Id; producerId?: Id; query?: string; limit?: number }) =>
+    apiRequest<ProductDto[]>(
+      `/products${toQuery({
+        categoryId: params?.categoryId,
+        producerId: params?.producerId,
+        query: params?.query,
+        limit: params?.limit,
+      })}`,
+    ),
   createProduct: (body: CreateProductRequest) =>
     apiRequest<ProductDto, CreateProductRequest>("/products", { method: "POST", body }),
-  getCategories: () => apiRequest<CategoryDto[]>("/products/categories"),
+  getCategories: (params?: { query?: string; limit?: number }) =>
+    apiRequest<CategoryDto[]>(`/products/categories${toQuery({ query: params?.query, limit: params?.limit })}`),
   createCategory: (body: CreateTitleRequest) =>
     apiRequest<CategoryDto, CreateTitleRequest>("/products/categories", { method: "POST", body }),
-  getProducers: () => apiRequest<ProducerDto[]>("/products/producers"),
+  getProducers: (params?: { query?: string; limit?: number }) =>
+    apiRequest<ProducerDto[]>(`/products/producers${toQuery({ query: params?.query, limit: params?.limit })}`),
   createProducer: (body: CreateTitleRequest) =>
     apiRequest<ProducerDto, CreateTitleRequest>("/products/producers", { method: "POST", body }),
-  getGrades: () => apiRequest<GradeDto[]>("/products/grades"),
+  getGrades: (params?: { query?: string; limit?: number }) =>
+    apiRequest<GradeDto[]>(`/products/grades${toQuery({ query: params?.query, limit: params?.limit })}`),
   createGrade: (body: CreateTitleRequest) =>
     apiRequest<GradeDto, CreateTitleRequest>("/products/grades", { method: "POST", body }),
 
