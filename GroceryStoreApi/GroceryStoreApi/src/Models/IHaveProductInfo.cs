@@ -4,5 +4,6 @@ public interface IHaveProductInfo
 {
     int StoreId { get; set; }
     int ProductId { get; set; }
+    int? GroupId { get; set; }
     Product Product { get; set; }
 }

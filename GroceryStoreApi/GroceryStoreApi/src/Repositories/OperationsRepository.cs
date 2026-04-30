@@ -114,15 +114,15 @@ public class OperationsRepository(ApplicationDbContext context) : IOperationsRep
             LoadAnalyticsAsync(context.DailySales)
                 .Where(x => x.StoreId == storeId && x.Date >= from && x.Date <= to), filters).ToListAsync();
 
-        var losses = await ApplyFilters(
+        var losses= await ApplyFilters(
             LoadAnalyticsAsync(context.DailyLosses)
                 .Where(x => x.StoreId == storeId && x.Date >= from && x.Date <= to), filters).ToListAsync();
 
-        var receipts = await ApplyFilters(
+        var receipts= await ApplyFilters(
             LoadAnalyticsAsync(context.DailyReceipts)
                 .Where(x => x.StoreId == storeId && x.Date >= from && x.Date <= to), filters).ToListAsync();
 
-        var stockItems = await ApplyFilters(
+        var stockItems= await ApplyFilters(
             LoadAnalyticsAsync(context.StockItems)
                 .Where(x => x.StoreId == storeId), filters).ToListAsync();
 
@@ -157,6 +157,69 @@ public class OperationsRepository(ApplicationDbContext context) : IOperationsRep
             Losses = losses.Select(x => new DailyLossDto(x)).ToList(),
             Receipts = receipts.Select(x => new DailyReceiptDto(x)).ToList(),
         });
+    }
+
+    public async Task<Result<IEnumerable<StockItemStatisticsDto>>> GetTopProducts(int storeId,
+        StatisticsFilters filters, DateOnly from,
+        DateOnly to, bool descending = false, int count = 10)
+    {
+        var storeExists = await EnsureStoreExistsAsync(storeId);
+        if (!storeExists.IsSuccess)
+            return storeExists.MapFailure<IEnumerable<StockItemStatisticsDto>>();
+
+        var sales = ApplyFilters(
+            LoadAnalyticsAsync(context.DailySales)
+                .Where(x => x.StoreId == storeId && x.Date >= from && x.Date <= to), filters);
+
+        var normalizedCount = count >= 0 ? count : 10;
+
+        List<StockItemStatisticsDto> result;
+        if (context.Database.IsNpgsql())
+        {
+            var topProducts = sales.GroupBy(x => new
+            {
+                x.ProductId,
+                x.StoreId,
+                x.GroupId,
+                GroupTitle = x.Group != null ? x.Group.Title : null,
+            }).Select(g => new StockItemStatisticsDto(g.Key.ProductId, g.Key.StoreId, g.Key.GroupId, g.Key.GroupTitle)
+            {
+                SumCost = g.Sum(ds => ds.UnitCost * ds.Quantity),
+                Income = g.Sum(ds => ds.UnitPrice * ds.Quantity),
+                Count = g.Sum(ds => ds.Quantity),
+            });
+
+            topProducts = descending
+                ? topProducts.OrderByDescending(x => x.Income - x.SumCost)
+                : topProducts.OrderBy(x => x.Income - x.SumCost);
+
+            result = await topProducts.Take(normalizedCount).ToListAsync();
+        }
+        else
+        {
+            var salesItems = await sales.ToListAsync();
+            var grouped = salesItems.GroupBy(x => new
+                {
+                    x.ProductId,
+                    x.StoreId,
+                    x.GroupId,
+                    GroupTitle = x.Group?.Title,
+                })
+                .Select(g => new StockItemStatisticsDto(g.Key.ProductId, g.Key.StoreId, g.Key.GroupId, g.Key.GroupTitle)
+                {
+                    SumCost = g.Sum(ds => ds.UnitCost * ds.Quantity),
+                    Income = g.Sum(ds => ds.UnitPrice * ds.Quantity),
+                    Count = g.Sum(ds => ds.Quantity),
+                });
+
+            result = (descending
+                    ? grouped.OrderByDescending(x => x.Income - x.SumCost)
+                    : grouped.OrderBy(x => x.Income - x.SumCost))
+                .Take(normalizedCount)
+                .ToList();
+        }
+        
+        return Result<IEnumerable<StockItemStatisticsDto>>.Success(result);
     }
 
     private IQueryable<T> ApplyFilters<T>(IQueryable<T> query, StatisticsFilters filters) where T : IHaveProductInfo

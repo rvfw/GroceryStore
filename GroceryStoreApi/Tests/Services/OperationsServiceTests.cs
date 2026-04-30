@@ -166,6 +166,69 @@ public class OperationsServiceTests
                 f.producerId == 40)), Times.Once);
     }
 
+    [Test]
+    public async Task GetTopProducts_WhenFromGreaterThanTo_ReturnsInvalidAndDoesNotCallRepository()
+    {
+        var from = new DateOnly(2026, 4, 25);
+        var to = new DateOnly(2026, 4, 24);
+
+        var result = await _service.GetTopProducts(5, false, 10, from, to);
+
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Invalid));
+        _repository.Verify(r => r.GetTopProducts(
+            It.IsAny<int>(),
+            It.IsAny<StatisticsFilters>(),
+            It.IsAny<DateOnly>(),
+            It.IsAny<DateOnly>(),
+            It.IsAny<bool>(),
+            It.IsAny<int>()), Times.Never);
+    }
+
+    [Test]
+    public async Task GetTopProducts_WhenValid_PassesEffectiveDatesAndFiltersToRepository()
+    {
+        var from = new DateOnly(2026, 4, 1);
+        var to = new DateOnly(2026, 4, 24);
+        var payload = new List<StockItemStatisticsDto> { new(1, 5, null, null) { Count = 2, Income = 200m, SumCost = 120m } };
+
+        _repository.Setup(r => r.GetTopProducts(
+                5,
+                It.Is<StatisticsFilters>(f =>
+                    f.productId == null &&
+                    f.groupId == 20 &&
+                    f.categoryId == 30 &&
+                    f.producerId == 40),
+                from,
+                to,
+                true,
+                7))
+            .ReturnsAsync(Result<IEnumerable<StockItemStatisticsDto>>.Success(payload));
+
+        var result = await _service.GetTopProducts(
+            5,
+            descending: true,
+            count: 7,
+            from: from,
+            to: to,
+            groupId: 20,
+            categoryId: 30,
+            producerId: 40);
+
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Ok));
+        Assert.That(result.Value.Count(), Is.EqualTo(1));
+        _repository.Verify(r => r.GetTopProducts(
+            5,
+            It.Is<StatisticsFilters>(f =>
+                f.productId == null &&
+                f.groupId == 20 &&
+                f.categoryId == 30 &&
+                f.producerId == 40),
+            from,
+            to,
+            true,
+            7), Times.Once);
+    }
+
     private static Product CreateProduct(int id, string title)
     {
         return new Product

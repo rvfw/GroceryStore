@@ -173,6 +173,97 @@ public class OperationsRepositoryTests
         Assert.That(result.Status, Is.EqualTo(ResultStatus.NotFound));
     }
 
+    [Test]
+    public async Task GetTopProducts_WhenDescendingTrue_ReturnsMostProfitableFirst()
+    {
+        var store = new Store { Title = "Main", Address = "Addr", Inn = "1122334455" };
+        var category = new Category { Title = "Category" };
+        var producer = new Producer { Title = "Producer" };
+        var group = new Group { StoreId = 0, Title = "Отдел 1" };
+        _context.Stores.Add(store);
+        _context.Categories.Add(category);
+        _context.Producers.Add(producer);
+        await _context.SaveChangesAsync();
+        group.StoreId = store.Id;
+        _context.Groups.Add(group);
+        await _context.SaveChangesAsync();
+
+        var p1 = new Product { Title = "P1", CategoryId = category.Id, ProducerId = producer.Id };
+        var p2 = new Product { Title = "P2", CategoryId = category.Id, ProducerId = producer.Id };
+        _context.Products.AddRange(p1, p2);
+        await _context.SaveChangesAsync();
+
+        _context.StockItems.AddRange(
+            new StockItem(store.Id, p1.Id, 50m, 100) { GroupId = group.Id },
+            new StockItem(store.Id, p2.Id, 60m, 100) { GroupId = group.Id });
+
+        _context.DailySales.AddRange(
+            new DailySale { StoreId = store.Id, ProductId = p1.Id, Date = new DateOnly(2026, 4, 20), Quantity = 2, UnitCost = 50m, UnitPrice = 90m },
+            new DailySale { StoreId = store.Id, ProductId = p2.Id, Date = new DateOnly(2026, 4, 20), Quantity = 5, UnitCost = 60m, UnitPrice = 80m });
+        await _context.SaveChangesAsync();
+
+        var result = await _repository.GetTopProducts(
+            store.Id,
+            new StatisticsFilters(),
+            new DateOnly(2026, 4, 1),
+            new DateOnly(2026, 4, 30),
+            descending: true,
+            count: 10);
+
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Ok));
+        var list = result.Value.ToList();
+        Assert.That(list.Count, Is.EqualTo(2));
+        Assert.That(list[0].Id, Is.EqualTo(p2.Id));
+        Assert.That(list[0].Income, Is.EqualTo(400m));
+        Assert.That(list[0].SumCost, Is.EqualTo(300m));
+        Assert.That(list[0].Count, Is.EqualTo(5));
+    }
+
+    [Test]
+    public async Task GetTopProducts_WhenFiltersApplied_ReturnsFilteredItems()
+    {
+        var store = new Store { Title = "Main", Address = "Addr", Inn = "6677889900" };
+        var categoryA = new Category { Title = "A" };
+        var categoryB = new Category { Title = "B" };
+        var producer = new Producer { Title = "Producer" };
+        var groupA = new Group { StoreId = 0, Title = "A-group" };
+        var groupB = new Group { StoreId = 0, Title = "B-group" };
+        _context.Stores.Add(store);
+        _context.Categories.AddRange(categoryA, categoryB);
+        _context.Producers.Add(producer);
+        await _context.SaveChangesAsync();
+        groupA.StoreId = store.Id;
+        groupB.StoreId = store.Id;
+        _context.Groups.AddRange(groupA, groupB);
+        await _context.SaveChangesAsync();
+
+        var p1 = new Product { Title = "P1", CategoryId = categoryA.Id, ProducerId = producer.Id };
+        var p2 = new Product { Title = "P2", CategoryId = categoryB.Id, ProducerId = producer.Id };
+        _context.Products.AddRange(p1, p2);
+        await _context.SaveChangesAsync();
+
+        _context.StockItems.AddRange(
+            new StockItem(store.Id, p1.Id, 40m, 100) { GroupId = groupA.Id },
+            new StockItem(store.Id, p2.Id, 40m, 100) { GroupId = groupB.Id });
+        _context.DailySales.AddRange(
+            new DailySale { StoreId = store.Id, ProductId = p1.Id, Date = new DateOnly(2026, 4, 21), Quantity = 3, UnitCost = 40m, UnitPrice = 70m },
+            new DailySale { StoreId = store.Id, ProductId = p2.Id, Date = new DateOnly(2026, 4, 21), Quantity = 4, UnitCost = 40m, UnitPrice = 75m });
+        await _context.SaveChangesAsync();
+
+        var result = await _repository.GetTopProducts(
+            store.Id,
+            new StatisticsFilters { groupId = groupA.Id, categoryId = categoryA.Id },
+            new DateOnly(2026, 4, 1),
+            new DateOnly(2026, 4, 30),
+            descending: true,
+            count: 10);
+
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Ok));
+        var list = result.Value.ToList();
+        Assert.That(list.Count, Is.EqualTo(1));
+        Assert.That(list[0].Id, Is.EqualTo(p1.Id));
+    }
+
     private async Task<(int StoreId, int ProductId, Product Product)> SeedBasicStoreWithStockAsync(int initialCount, decimal cost)
     {
         var category = new Category { Title = "Milk" };
@@ -181,6 +272,9 @@ public class OperationsRepositoryTests
         _context.Categories.Add(category);
         _context.Producers.Add(producer);
         _context.Stores.Add(store);
+        await _context.SaveChangesAsync();
+        var group = new Group { StoreId = store.Id, Title = "Default group" };
+        _context.Groups.Add(group);
         await _context.SaveChangesAsync();
 
         var product = new Product
@@ -194,7 +288,7 @@ public class OperationsRepositoryTests
         _context.Products.Add(product);
         await _context.SaveChangesAsync();
 
-        _context.StockItems.Add(new StockItem(store.Id, product.Id, cost, initialCount));
+        _context.StockItems.Add(new StockItem(store.Id, product.Id, cost, initialCount) { GroupId = group.Id });
         await _context.SaveChangesAsync();
         return (store.Id, product.Id, product);
     }

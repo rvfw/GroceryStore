@@ -61,9 +61,9 @@ public class OperationsService(IOperationsRepository repository) : IOperationsSe
     public async Task<Result<StoreReportDto>> GetStatisticsAsync(
         int storeId,
         DateOnly? from = null,
-        DateOnly? to = null, 
+        DateOnly? to = null,
         int? productId = null,
-        int? groupId = null, 
+        int? groupId = null,
         int? categoryId = null,
         int? producerId = null)
     {
@@ -88,5 +88,31 @@ public class OperationsService(IOperationsRepository repository) : IOperationsSe
         };
 
         return await repository.GetStatisticsAsync(storeId, effectiveFrom, effectiveTo, filters);
+    }
+
+    public async Task<Result<IEnumerable<StockItemStatisticsDto>>> GetTopProducts(int storeId, bool descending = false, int count = 10,
+        DateOnly? from = null, DateOnly? to = null, int? groupId = null, int? categoryId = null, int? producerId = null)
+    {
+        var effectiveTo = to ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var effectiveFrom = from ?? effectiveTo.AddMonths(-1);
+
+        if (effectiveFrom > effectiveTo)
+        {
+            return Result<IEnumerable<StockItemStatisticsDto>>.Invalid(new ValidationError
+            {
+                Identifier = nameof(from),
+                ErrorMessage = "`from` must be less than or equal to `to`."
+            });
+        }
+        
+        var filters = new StatisticsFilters()
+        {
+            categoryId = categoryId,
+            productId = null,
+            groupId = groupId,
+            producerId = producerId,
+        };
+
+        return await repository.GetTopProducts(storeId, filters, effectiveFrom, effectiveTo, descending, count);
     }
 }

@@ -60,16 +60,18 @@ public class OperationsController(IOperationsService operationsService) : Contro
         return StatusCode(result.Status.ToHttpStatusCode(), new { errors = result.Errors });
     }
     
-    [HttpGet("statistics/best-products")]
-    public async Task<ActionResult<StoreReportDto>> GetBestProducts(
+    [HttpGet("statistics/top-products")]
+    public async Task<ActionResult<IEnumerable<StockItemStatisticsDto>>> GetTopProducts(
         int storeId,
         [FromQuery] DateOnly? from = null,
         [FromQuery] DateOnly? to = null,
         [FromQuery(Name = "group_id")] int? groupId = null,
         [FromQuery(Name = "category_id")] int? categoryId = null,
-        [FromQuery(Name = "producer_id")] int? producerId = null)
+        [FromQuery(Name = "producer_id")] int? producerId = null,
+        [FromQuery(Name = "desc")] bool descending = false,
+        [FromQuery] int count = 10)
     {
-        var result = await operationsService.GetStatisticsAsync(storeId, from, to, groupId, categoryId,
+        var result = await operationsService.GetTopProducts(storeId, descending, count, from, to, groupId, categoryId,
             producerId);
 
         if (result.IsSuccess)

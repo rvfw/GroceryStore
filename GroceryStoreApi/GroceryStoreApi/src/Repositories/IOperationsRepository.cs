@@ -12,4 +12,12 @@ public interface IOperationsRepository
 
     Task<Result<StoreReportDto>> GetStatisticsAsync(int storeId, DateOnly from, DateOnly to,
         StatisticsFilters filters);
+
+    Task<Result<IEnumerable<StockItemStatisticsDto>>> GetTopProducts(
+        int storeId,
+        StatisticsFilters filters,
+        DateOnly from,
+        DateOnly to,
+        bool descending = false,
+        int count = 10);
 }

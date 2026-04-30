@@ -174,6 +174,42 @@ public class OperationsControllerTests
         Assert.That(conflict.StatusCode, Is.EqualTo(409));
     }
 
+    [Test]
+    public async Task GetTopProducts_WhenOk_ReturnsOkWithPayload()
+    {
+        var top = new List<StockItemStatisticsDto>
+        {
+            new(10, 7, 1, "Молочный отдел") { Count = 12, Income = 1200m, SumCost = 840m }
+        };
+        _service.Setup(s => s.GetTopProducts(7, true, 5, null, null, null, null, null))
+            .ReturnsAsync(Result<IEnumerable<StockItemStatisticsDto>>.Success(top));
+
+        var result = await _controller.GetTopProducts(7, descending: true, count: 5);
+
+        Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
+        var ok = (OkObjectResult)result.Result!;
+        Assert.That(ok.Value, Is.EqualTo(top));
+    }
+
+    [Test]
+    public async Task GetTopProducts_WhenInvalid_ReturnsBadRequest()
+    {
+        var from = new DateOnly(2026, 4, 25);
+        var to = new DateOnly(2026, 4, 24);
+        _service.Setup(s => s.GetTopProducts(7, false, 10, from, to, null, null, null))
+            .ReturnsAsync(Result<IEnumerable<StockItemStatisticsDto>>.Invalid(new ValidationError
+            {
+                Identifier = "from",
+                ErrorMessage = "`from` must be less than or equal to `to`."
+            }));
+
+        var result = await _controller.GetTopProducts(7, from, to);
+
+        Assert.That(result.Result, Is.InstanceOf<ObjectResult>());
+        var invalid = (ObjectResult)result.Result!;
+        Assert.That(invalid.StatusCode, Is.EqualTo(400));
+    }
+
     private static Product CreateProduct(int id, string title)
     {
         return new Product

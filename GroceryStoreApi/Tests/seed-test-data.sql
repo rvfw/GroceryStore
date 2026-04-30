@@ -18,7 +18,7 @@ INSERT INTO stores (title, address, inn, phone) VALUES
     ('Главный магазин', 'г. Самара, ул. Ленина, д. 10', '6311111111', '+79270000001'),
     ('Филиал №1', 'г. Самара, ул. Молодогвардейская, д. 88', '6311111112', '+79270000002');
 
--- Groups
+-- Departments (groups)
 INSERT INTO groups (store_id, title) VALUES
     (1, 'Молочный отдел'),
     (1, 'Бакалея'),
@@ -43,14 +43,14 @@ INSERT INTO grades (title) VALUES
 
 -- Products
 INSERT INTO products (title, image_url, category_id, producer_id, grade_id, weight_g, volume_ml) VALUES
-    ('Молоко 3.2%', 'https://placehold.co/200x200?text=Milk', 1, 1, 1, NULL, 1000),
-    ('Кефир 2.5%', 'https://placehold.co/200x200?text=Kefir', 1, 1, 1, NULL, 930),
-    ('Макароны Makfa перья', 'https://placehold.co/200x200?text=Pasta', 2, 2, 2, 450, NULL),
-    ('Рис длиннозерный', 'https://placehold.co/200x200?text=Rice', 2, 2, 2, 900, NULL),
-    ('Шоколадный батончик', 'https://placehold.co/200x200?text=Choco', 3, 3, NULL, 50, NULL),
-    ('Печенье овсяное', 'https://placehold.co/200x200?text=Cookies', 3, 3, NULL, 300, NULL);
+    ('Молоко 3.2%', 'https://placehold.co/200x200?text=Milk', 1, 1, 1, NULL, 1000), -- id=1
+    ('Кефир 2.5%', 'https://placehold.co/200x200?text=Kefir', 1, 1, 1, NULL, 930), -- id=2
+    ('Макароны Makfa перья', 'https://placehold.co/200x200?text=Pasta', 2, 2, 2, 450, NULL), -- id=3
+    ('Рис длиннозерный', 'https://placehold.co/200x200?text=Rice', 2, 2, 2, 900, NULL), -- id=4
+    ('Шоколадный батончик', 'https://placehold.co/200x200?text=Choco', 3, 3, NULL, 50, NULL), -- id=5
+    ('Печенье овсяное', 'https://placehold.co/200x200?text=Cookies', 3, 3, NULL, 300, NULL); -- id=6
 
--- Stock items (current state)
+-- Stock items
 INSERT INTO stock_items (store_id, product_id, group_id, cost, count) VALUES
     (1, 1, 1, 68.00, 120),
     (1, 2, 1, 74.50, 80),
@@ -62,12 +62,22 @@ INSERT INTO stock_items (store_id, product_id, group_id, cost, count) VALUES
     (2, 3, 5, 57.00, 110),
     (2, 5, NULL, 40.50, 75);
 
--- Daily sales
+-- Daily sales (prepared for top/anti-top checks)
+-- Profit by item (store 1, April period):
+-- p1: 12*(94.9-68)=322.8
+-- p2: 8*(103-74.5)=228
+-- p3: (20+5)*(79.9-56.2)=592.5
+-- p4: 6*(118-102)=96
+-- p5: 30*(59.9-39.9)=600  <-- top by profit
+-- p6: 4*(79-81)=-8        <-- anti-top by profit
 INSERT INTO daily_sales (store_id, product_id, date, quantity, unit_cost, unit_price) VALUES
     (1, 1, DATE '2026-04-20', 12, 68.00, 94.90),
     (1, 2, DATE '2026-04-20', 8, 74.50, 103.00),
     (1, 3, DATE '2026-04-21', 20, 56.20, 79.90),
+    (1, 3, DATE '2026-04-23', 5, 56.20, 79.90),
+    (1, 4, DATE '2026-04-22', 6, 102.00, 118.00),
     (1, 5, DATE '2026-04-22', 30, 39.90, 59.90),
+    (1, 6, DATE '2026-04-22', 4, 81.00, 79.00),
     (2, 1, DATE '2026-04-21', 10, 69.00, 96.90),
     (2, 3, DATE '2026-04-22', 15, 57.00, 82.00);
 

@@ -16,4 +16,13 @@ public interface IOperationsService
         int? groupId = null,
         int? categoryId = null,
         int? producerId = null);
+    Task<Result<IEnumerable<StockItemStatisticsDto>>> GetTopProducts(
+        int storeId,
+        bool descending = false,
+        int count = 10,
+        DateOnly? from = null,
+        DateOnly? to = null,
+        int? groupId = null,
+        int? categoryId = null,
+        int? producerId = null);
 }
