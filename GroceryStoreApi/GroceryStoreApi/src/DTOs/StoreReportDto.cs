@@ -6,7 +6,7 @@ public class StoreReportDto
     public DateOnly From { get; init; }
     public DateOnly To { get; init; }
     public int? ProductId { get; init; }
-    public int? DepartmentId { get; init; }
+    public int? GroupId { get; init; }
     public int? CategoryId { get; init; }
     public int? ProducerId { get; init; }
     public int CurrentStockQuantity { get; init; }

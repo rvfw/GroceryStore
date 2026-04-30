@@ -138,7 +138,7 @@ public class OperationsServiceTests
                 From = from,
                 To = to,
                 ProductId = 10,
-                DepartmentId = 20,
+                GroupId = 20,
                 CategoryId = 30,
                 ProducerId = 40,
                 Statistics = new StoreStatisticsDto()
@@ -149,7 +149,7 @@ public class OperationsServiceTests
             from,
             to,
             productId: 10,
-            departmentId: 20,
+            groupId: 20,
             categoryId: 30,
             producerId: 40);
 

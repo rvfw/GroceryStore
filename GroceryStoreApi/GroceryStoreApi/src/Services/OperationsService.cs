@@ -63,7 +63,7 @@ public class OperationsService(IOperationsRepository repository) : IOperationsSe
         DateOnly? from = null,
         DateOnly? to = null, 
         int? productId = null,
-        int? departmentId = null, 
+        int? groupId = null, 
         int? categoryId = null,
         int? producerId = null)
     {
@@ -83,7 +83,7 @@ public class OperationsService(IOperationsRepository repository) : IOperationsSe
         {
             categoryId = categoryId,
             productId = productId,
-            groupId = departmentId,
+            groupId = groupId,
             producerId = producerId,
         };
 

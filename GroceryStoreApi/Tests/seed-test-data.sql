@@ -18,7 +18,7 @@ INSERT INTO stores (title, address, inn, phone) VALUES
     ('Главный магазин', 'г. Самара, ул. Ленина, д. 10', '6311111111', '+79270000001'),
     ('Филиал №1', 'г. Самара, ул. Молодогвардейская, д. 88', '6311111112', '+79270000002');
 
--- Groups (departments)
+-- Groups
 INSERT INTO groups (store_id, title) VALUES
     (1, 'Молочный отдел'),
     (1, 'Бакалея'),

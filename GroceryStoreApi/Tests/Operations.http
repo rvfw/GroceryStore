@@ -47,7 +47,7 @@ GET http://localhost:5000/api/v1/stores/{{storeId}}/statistics
 ###
 
 ### Get statistics with filters
-GET http://localhost:5000/api/v1/stores/{{storeId}}/statistics?from=2026-04-01&to=2026-04-24&product_id={{productId}}&department_id=1&category_id=1&producer_id=1
+GET http://localhost:5000/api/v1/stores/{{storeId}}/statistics?from=2026-04-01&to=2026-04-24&product_id={{productId}}&group_id=1&category_id=1&producer_id=1
 
 ###
 

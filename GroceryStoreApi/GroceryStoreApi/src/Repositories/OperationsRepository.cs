@@ -29,7 +29,7 @@ public class OperationsRepository(ApplicationDbContext context) : IOperationsRep
         await context.SaveChangesAsync();
         await transaction.CommitAsync();
 
-        var result = await LoadAnalyticsAsync(context.DailySales).FirstOrDefaultAsync(x=>x.Id==sale.Id);
+        var result = await LoadAnalyticsAsync(context.DailySales).FirstOrDefaultAsync(x => x.Id == sale.Id);
         return result == null
             ? Result<DailySale>.Error("Created analytics could not be reloaded.")
             : Result<DailySale>.Created(result);
@@ -123,9 +123,9 @@ public class OperationsRepository(ApplicationDbContext context) : IOperationsRep
                 .Where(x => x.StoreId == storeId && x.Date >= from && x.Date <= to), filters).ToListAsync();
 
         var stockItems = await ApplyFilters(
-                LoadAnalyticsAsync(context.StockItems)
+            LoadAnalyticsAsync(context.StockItems)
                 .Where(x => x.StoreId == storeId), filters).ToListAsync();
-        
+
         var salesRevenue = sales.Sum(x => (decimal?)(x.Quantity * x.UnitPrice)) ?? 0m;
         var salesCost = sales.Sum(x => (decimal?)(x.Quantity * x.UnitCost)) ?? 0m;
 
@@ -147,15 +147,15 @@ public class OperationsRepository(ApplicationDbContext context) : IOperationsRep
             From = from,
             To = to,
             ProductId = filters.productId,
-            DepartmentId = filters.groupId,
+            GroupId = filters.groupId,
             CategoryId = filters.categoryId,
             ProducerId = filters.producerId,
             CurrentStockQuantity = stockItems.Sum(x => (int?)x.Count) ?? 0,
             CurrentStockCost = stockItems.Sum(x => (decimal?)(x.Count * x.Cost)) ?? 0m,
             Statistics = statistics,
-            Sales = sales.Select(x=>new DailySaleDto(x)).ToList(),
-            Losses = losses.Select(x=>new DailyLossDto(x)).ToList(),
-            Receipts = receipts.Select(x=>new DailyReceiptDto(x)).ToList(),
+            Sales = sales.Select(x => new DailySaleDto(x)).ToList(),
+            Losses = losses.Select(x => new DailyLossDto(x)).ToList(),
+            Receipts = receipts.Select(x => new DailyReceiptDto(x)).ToList(),
         });
     }
 
@@ -193,7 +193,8 @@ public class OperationsRepository(ApplicationDbContext context) : IOperationsRep
             .FirstOrDefaultAsync(si => si.StoreId == storeId && si.ProductId == productId);
 
         if (stockItem == null)
-            return Result<StockItem>.NotFound($"Stock item was not found for the specified store id {storeId} and product id {productId}.");
+            return Result<StockItem>.NotFound(
+                $"Stock item was not found for the specified store id {storeId} and product id {productId}.");
 
         return Result<StockItem>.Success(stockItem);
     }

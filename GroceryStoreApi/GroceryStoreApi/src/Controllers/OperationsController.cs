@@ -47,11 +47,29 @@ public class OperationsController(IOperationsService operationsService) : Contro
         [FromQuery] DateOnly? from = null,
         [FromQuery] DateOnly? to = null,
         [FromQuery(Name = "product_id")] int? productId = null,
-        [FromQuery(Name = "department_id")] int? departmentId = null,
+        [FromQuery(Name = "group_id")] int? groupId = null,
         [FromQuery(Name = "category_id")] int? categoryId = null,
         [FromQuery(Name = "producer_id")] int? producerId = null)
     {
-        var result = await operationsService.GetStatisticsAsync(storeId, from, to, productId, departmentId, categoryId,
+        var result = await operationsService.GetStatisticsAsync(storeId, from, to, productId, groupId, categoryId,
+            producerId);
+
+        if (result.IsSuccess)
+            return Ok(result.Value);
+
+        return StatusCode(result.Status.ToHttpStatusCode(), new { errors = result.Errors });
+    }
+    
+    [HttpGet("statistics/best-products")]
+    public async Task<ActionResult<StoreReportDto>> GetBestProducts(
+        int storeId,
+        [FromQuery] DateOnly? from = null,
+        [FromQuery] DateOnly? to = null,
+        [FromQuery(Name = "group_id")] int? groupId = null,
+        [FromQuery(Name = "category_id")] int? categoryId = null,
+        [FromQuery(Name = "producer_id")] int? producerId = null)
+    {
+        var result = await operationsService.GetStatisticsAsync(storeId, from, to, groupId, categoryId,
             producerId);
 
         if (result.IsSuccess)

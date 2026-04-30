@@ -13,7 +13,7 @@ public interface IOperationsService
         DateOnly? from = null,
         DateOnly? to = null,
         int? productId = null,
-        int? departmentId = null,
+        int? groupId = null,
         int? categoryId = null,
         int? producerId = null);
 }
