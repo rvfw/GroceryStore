@@ -1,40 +1,63 @@
-# Grocery Store Api документация
+# Grocery Store API
 
 ![Диаграмма архитектуры](GroceryStore-Api-Architecture.jpg)
 
-## Эндпоинты
+Базовый префикс всех эндпоинтов: `/api/v1`.
 
-### Stores Controller
-- POST /stores - создаёт новый магазин  
-- GET /stores/{id} - возвращает информацию о конкретном магазине  
-- PATCH /stores/{id} - обновляет данные магазина  
-- POST /stores/{id}/groups - добавляет отдел в магазин  
-- GET /stores/{id}/groups - получает список отделов магазина  
-- POST /stores/{id}/inventory - создаёт новую позицию инвентаря (товар в магазине)  
-- GET /stores/{id}/inventory - получает список позиций инвентаря магазина  
-- GET /stores/{id}/inventory/{product_id} - получает конкретную позицию инвентаря магазина  
-- PATCH /stores/{id}/inventory/{product_id} - обновляет информацию (цена, отдел) для конкретного товара в этом магазине
+## Stores Controller
+- `GET /stores` - получить список магазинов.
+- `POST /stores` - создать магазин.
+- `GET /stores/{id}` - получить магазин по id.
+- `PATCH /stores/{id}` - обновить магазин.
 
-### Statistics Controller
-- POST /stores/{id}/daily/loss - регистрирует списание (потерю) товара за день  
-- POST /stores/{id}/daily/sales - регистрирует продажи за день  
-- POST /stores/{id}/daily/receipts - регистрирует поступление товаров за день  
-- GET /stores/{id}/statistics - возвращает агрегированную статистику по магазину 
-- - ?from=2026-02-10&to=2026-02-16 - период анализа (по умолчанию: последний месяц)
-- - ?product_id=83 - фильтр по конкретному товару
-- - ?department_id=97 - фильтр по отделу (группе)
-- - ?category_id=105 - фильтр по категории
-- - ?producer_id=113 - фильтр по производителю
+- `GET /stores/{id}/groups` - получить отделы магазина.
+- `POST /stores/{id}/groups` - создать отдел.
 
-### Products Controller
-- POST /products — создаёт новый товар в каталоге  
-- GET /products — возвращает список всех товаров
-- - ?category_id=105 - фильтр по категории
-- - ?producer_id=113 - фильтр по производителю  
-- GET /products/{id} — получает детали конкретного товара  
-- POST /categories — добавляет новую категорию  
-- GET /categories — получает список всех категорий  
-- POST /producers — добавляет нового производителя/бренд  
-- GET /producers — получает список всех производителей  
-- POST /grades — добавляет новый сорт качества  
-- GET /grades — получает список всех сортов  
+- `GET /stores/{id}/inventory` - получить инвентарь магазина.
+- `POST /stores/{id}/inventory` - добавить позицию в инвентарь.
+- `GET /stores/{storeId}/inventory/{productId}` - получить позицию инвентаря по товару.
+- `PATCH /stores/{storeId}/inventory/{productId}` - обновить позицию инвентаря.
+
+## Products Controller
+- `GET /products` - получить товары.
+  - `categoryId` - фильтр по категории.
+  - `producerId` - фильтр по производителю.
+  - `query` - поиск по названию товара.
+  - `limit` - ограничение количества результатов.
+- `GET /products/{id}` - получить товар по id.
+- `POST /products` - создать товар.
+
+- `GET /products/categories` - получить категории.
+  - `query` - поиск по названию.
+  - `limit` - ограничение количества результатов.
+- `POST /products/categories` - создать категорию.
+
+- `GET /products/producers` - получить производителей.
+  - `query` - поиск по названию.
+  - `limit` - ограничение количества результатов.
+- `POST /products/producers` - создать производителя.
+
+- `GET /products/grades` - получить сорта.
+  - `query` - поиск по названию.
+  - `limit` - ограничение количества результатов.
+- `POST /products/grades` - создать сорт.
+
+## Operations Controller
+- `POST /stores/{storeId}/daily/sales` - зарегистрировать продажу.
+- `POST /stores/{storeId}/daily/loss` - зарегистрировать списание.
+- `POST /stores/{storeId}/daily/receipts` - зарегистрировать поступление.
+
+- `GET /stores/{storeId}/statistics` - получить агрегированную статистику.
+  - `from`, `to` - период анализа (по умолчанию последний месяц).
+  - `product_id` - фильтр по товару.
+  - `group_id` - фильтр по отделу.
+  - `category_id` - фильтр по категории.
+  - `producer_id` - фильтр по производителю.
+
+- `GET /stores/{storeId}/statistics/top-products` - получить топ/анти-топ товаров по прибыли.
+  - `from`, `to` - период анализа.
+  - `group_id` - фильтр по отделу.
+  - `category_id` - фильтр по категории.
+  - `producer_id` - фильтр по производителю.
+  - `desc` - `true` для топа, `false` для анти-топа.
+  - `count` - количество позиций.

@@ -1,16 +1,29 @@
-# React + Vite
+# Grocery Store WebClient
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Клиентская часть системы директора продовольственного магазина.
 
-Currently, two official plugins are available:
+## Стек
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react) ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript) ![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite) ![MUI](https://img.shields.io/badge/MUI-9-007FFF?logo=mui)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Запуск
+1. Установить зависимости:
+   `npm install`
+2. Запустить dev-сервер:
+   `npm run dev`
+3. Production-сборка:
+   `npm run build`
 
-## React Compiler
+## Конфигурация API
+По умолчанию клиент обращается к:
+`http://localhost:5000/api/v1`
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Можно переопределить через `.env`:
+`VITE_API_BASE_URL=http://localhost:5000/api/v1`
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Возможности
+- Работа с магазинами и выбор активного магазина.
+- Управление отделами и инвентарем магазина.
+- Каталог товаров, категорий, производителей и сортов.
+- Операции: продажи, списания, поступления.
+- Статистика по периоду и фильтрам.
+- Списки лидеров по прибыле и убыточных товаров.
