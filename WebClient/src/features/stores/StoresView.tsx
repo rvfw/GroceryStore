@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  Autocomplete,
   Alert,
   Button,
   Card,
@@ -15,6 +16,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import { createFilterOptions } from "@mui/material/Autocomplete";
 import { groceryApi } from "../../api/groceryApi";
 import { ApiError } from "../../api/client";
 import type { GroupDto, ProductDto, StockItemDto, StoreDto } from "../../types";
@@ -26,6 +28,17 @@ interface StoresViewProps {
 }
 
 export function StoresView({ products, activeStoreId, onActiveStoreChange }: StoresViewProps) {
+  const productFilterOptions = createFilterOptions<ProductDto>({
+    matchFrom: "any",
+    stringify: (option) => option.title,
+    limit: 10,
+  });
+  const groupFilterOptions = createFilterOptions<GroupDto>({
+    matchFrom: "any",
+    stringify: (option) => option.title,
+    limit: 10,
+  });
+
   const [knownStores, setKnownStores] = useState<StoreDto[]>([]);
   const [storeLookupId, setStoreLookupId] = useState(activeStoreId ? String(activeStoreId) : "");
   const [selectedStore, setSelectedStore] = useState<StoreDto | null>(null);
@@ -36,13 +49,17 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
   const [storeForm, setStoreForm] = useState({ title: "", address: "", inn: "", phone: "" });
   const [groupTitle, setGroupTitle] = useState("");
   const [inventoryForm, setInventoryForm] = useState({
-    productId: "",
+    product: null as ProductDto | null,
     cost: "",
     count: "",
-    groupId: "",
+    group: null as GroupDto | null,
   });
 
   const canUseStoreScopedFeatures = activeStoreId !== null;
+  const normalizedGroupTitle = groupTitle.trim().toLowerCase();
+  const isDuplicateGroupTitle =
+    normalizedGroupTitle.length > 0 &&
+    groups.some((group) => group.title.trim().toLowerCase() === normalizedGroupTitle);
 
   const loadStores = async () => {
     const stores = await groceryApi.getStores();
@@ -145,6 +162,10 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
       setError("Нужны ID магазина и название отдела.");
       return;
     }
+    if (isDuplicateGroupTitle) {
+      setError("Отдел с таким названием уже существует в этом магазине.");
+      return;
+    }
     setError(null);
     try {
       await groceryApi.createGroup(activeStoreId, { title: groupTitle.trim() });
@@ -171,19 +192,19 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
   };
 
   const handleCreateInventory = async () => {
-    if (!activeStoreId || !inventoryForm.productId || !inventoryForm.cost || !inventoryForm.count) {
+    if (!activeStoreId || !inventoryForm.product || !inventoryForm.cost || !inventoryForm.count) {
       setError("Нужны магазин, товар, себестоимость и количество.");
       return;
     }
     setError(null);
     try {
       await groceryApi.createStockItem(activeStoreId, {
-        productId: Number(inventoryForm.productId),
+        productId: inventoryForm.product.id,
         cost: Number(inventoryForm.cost),
         count: Number(inventoryForm.count),
-        groupId: inventoryForm.groupId ? Number(inventoryForm.groupId) : null,
+        groupId: inventoryForm.group?.id ?? null,
       });
-      setInventoryForm({ productId: "", cost: "", count: "", groupId: "" });
+      setInventoryForm({ product: null, cost: "", count: "", group: null });
       const items = await groceryApi.getInventory(activeStoreId);
       setInventory(items);
     } catch (e) {
@@ -344,12 +365,14 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
                   label="Название отдела"
                   disabled={!canUseStoreScopedFeatures}
                   value={groupTitle}
+                  error={isDuplicateGroupTitle}
+                  helperText={isDuplicateGroupTitle ? "Отдел с таким названием уже существует." : " "}
                   onChange={(event) => setGroupTitle(event.target.value)}
                 />
                 <Button
                   variant="outlined"
                   onClick={handleCreateGroup}
-                  disabled={!canUseStoreScopedFeatures}
+                  disabled={!canUseStoreScopedFeatures || !groupTitle.trim() || isDuplicateGroupTitle}
                 >
                   Добавить отдел
                 </Button>
@@ -376,23 +399,17 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
                 <Typography variant="h6">Инвентарь</Typography>
                 <Grid container spacing={1}>
                   <Grid size={{ xs: 12, md: 6 }}>
-                    <TextField
-                      size="small"
-                      select
-                      fullWidth
-                      label="Товар"
-                      value={inventoryForm.productId}
+                    <Autocomplete
+                      forcePopupIcon={false}
+                      filterOptions={productFilterOptions}
+                      options={products}
+                      value={inventoryForm.product}
+                      onChange={(_, value) => setInventoryForm((prev) => ({ ...prev, product: value }))}
+                      getOptionLabel={(option) => option.title}
+                      isOptionEqualToValue={(option, value) => option.id === value.id}
                       disabled={!canUseStoreScopedFeatures}
-                      onChange={(event) =>
-                        setInventoryForm((prev) => ({ ...prev, productId: event.target.value }))
-                      }
-                    >
-                      {products.map((product) => (
-                        <MenuItem key={product.id} value={String(product.id)}>
-                          #{product.id} {product.title}
-                        </MenuItem>
-                      ))}
-                    </TextField>
+                      renderInput={(params) => <TextField {...params} size="small" fullWidth label="Товар" />}
+                    />
                   </Grid>
                   <Grid size={{ xs: 12, md: 3 }}>
                     <TextField
@@ -417,13 +434,18 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
                     />
                   </Grid>
                 </Grid>
-                <TextField
-                  size="small"
-                  type="number"
-                  label="ID отдела (необязательно)"
+                <Autocomplete
+                  forcePopupIcon={false}
+                  filterOptions={groupFilterOptions}
+                  options={groups}
+                  value={inventoryForm.group}
+                  onChange={(_, value) => setInventoryForm((prev) => ({ ...prev, group: value }))}
+                  getOptionLabel={(option) => option.title}
+                  isOptionEqualToValue={(option, value) => option.id === value.id}
                   disabled={!canUseStoreScopedFeatures}
-                  value={inventoryForm.groupId}
-                  onChange={(event) => setInventoryForm((prev) => ({ ...prev, groupId: event.target.value }))}
+                  renderInput={(params) => (
+                    <TextField {...params} size="small" label="Отдел (необязательно)" />
+                  )}
                 />
                 <Grid container spacing={1}>
                   <Grid size={{ xs: 12, md: 6 }}>
@@ -464,7 +486,7 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
                     {inventory.map((item) => (
                       <TableRow key={item.id}>
                         <TableCell>
-                          #{item.product.id} {item.product.title}
+                          {item.product.title}
                         </TableCell>
                         <TableCell>{item.cost}</TableCell>
                         <TableCell>{item.count}</TableCell>

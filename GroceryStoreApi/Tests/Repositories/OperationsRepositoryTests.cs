@@ -246,8 +246,8 @@ public class OperationsRepositoryTests
             new StockItem(store.Id, p1.Id, 40m, 100) { GroupId = groupA.Id },
             new StockItem(store.Id, p2.Id, 40m, 100) { GroupId = groupB.Id });
         _context.DailySales.AddRange(
-            new DailySale { StoreId = store.Id, ProductId = p1.Id, Date = new DateOnly(2026, 4, 21), Quantity = 3, UnitCost = 40m, UnitPrice = 70m },
-            new DailySale { StoreId = store.Id, ProductId = p2.Id, Date = new DateOnly(2026, 4, 21), Quantity = 4, UnitCost = 40m, UnitPrice = 75m });
+            new DailySale { StoreId = store.Id, ProductId = p1.Id, GroupId = groupA.Id, Date = new DateOnly(2026, 4, 21), Quantity = 3, UnitCost = 40m, UnitPrice = 70m },
+            new DailySale { StoreId = store.Id, ProductId = p2.Id, GroupId = groupB.Id, Date = new DateOnly(2026, 4, 21), Quantity = 4, UnitCost = 40m, UnitPrice = 75m });
         await _context.SaveChangesAsync();
 
         var result = await _repository.GetTopProducts(

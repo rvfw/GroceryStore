@@ -23,6 +23,7 @@ public class OperationsRepository(ApplicationDbContext context) : IOperationsRep
             return stockValidation.MapFailure<DailySale>();
 
         sale.UnitCost = stockItem.Cost;
+        sale.GroupId = stockItem.GroupId;
         stockItem.Count -= sale.Quantity;
 
         context.DailySales.Add(sale);
@@ -49,6 +50,7 @@ public class OperationsRepository(ApplicationDbContext context) : IOperationsRep
             return stockValidation.MapFailure<DailyLoss>();
 
         loss.UnitCost = stockItem.Cost;
+        loss.GroupId = stockItem.GroupId;
         stockItem.Count -= loss.Quantity;
 
         context.DailyLosses.Add(loss);
@@ -92,6 +94,7 @@ public class OperationsRepository(ApplicationDbContext context) : IOperationsRep
             stockItem.Cost = decimal.Round(
                 (previousTotalCost + receipt.Cost) / newTotalCount, 2, MidpointRounding.AwayFromZero);
         }
+        receipt.GroupId = stockItem.GroupId;
 
         context.DailyReceipts.Add(receipt);
         await context.SaveChangesAsync();
@@ -228,10 +231,7 @@ public class OperationsRepository(ApplicationDbContext context) : IOperationsRep
             query = query.Where(x => x.ProductId == filters.productId.Value);
 
         if (filters.groupId.HasValue)
-            query = query.Where(x => context.StockItems.Any(si =>
-                si.StoreId == x.StoreId &&
-                si.ProductId == x.ProductId &&
-                si.GroupId == filters.groupId.Value));
+            query = query.Where(x => x.GroupId == filters.groupId.Value);
 
         if (filters.categoryId.HasValue)
             query = query.Where(x => x.Product.CategoryId == filters.categoryId.Value);
@@ -302,6 +302,7 @@ public class OperationsRepository(ApplicationDbContext context) : IOperationsRep
             .Include(x => x.Product)
             .ThenInclude(x => x.Producer)
             .Include(x => x.Product)
-            .ThenInclude(x => x.Grade);
+            .ThenInclude(x => x.Grade)
+            .Include(x => x.Group);
     }
 }

@@ -18,6 +18,7 @@ import type {
   ProducerDto,
   ProductDto,
   StockItemDto,
+  StockItemStatisticsDto,
   StoreDto,
   StoreReportDto,
   UpdateStockItemRequest,
@@ -112,9 +113,32 @@ export const groceryApi = {
         from: filters.from,
         to: filters.to,
         product_id: filters.productId,
-        department_id: filters.departmentId,
+        group_id: filters.departmentId,
         category_id: filters.categoryId,
         producer_id: filters.producerId,
+      })}`,
+    ),
+  getTopProducts: (
+    storeId: Id,
+    filters: {
+      from?: string;
+      to?: string;
+      departmentId?: Id;
+      categoryId?: Id;
+      producerId?: Id;
+      desc?: boolean;
+      count?: number;
+    },
+  ) =>
+    apiRequest<StockItemStatisticsDto[]>(
+      `/stores/${storeId}/statistics/top-products${toQuery({
+        from: filters.from,
+        to: filters.to,
+        group_id: filters.departmentId,
+        category_id: filters.categoryId,
+        producer_id: filters.producerId,
+        desc: filters.desc === undefined ? undefined : String(filters.desc),
+        count: filters.count,
       })}`,
     ),
 };

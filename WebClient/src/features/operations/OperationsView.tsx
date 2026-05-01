@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  Autocomplete,
   Alert,
   Box,
   Button,
@@ -8,22 +9,31 @@ import {
   Divider,
   Grid,
   IconButton,
-  MenuItem,
   Stack,
+  Tab,
   Table,
   TableBody,
   TableCell,
   TableHead,
+  Tabs,
   TableRow,
   TextField,
   Typography,
 } from "@mui/material";
+import { createFilterOptions } from "@mui/material/Autocomplete";
 import { LineChart } from "@mui/x-charts/LineChart";
 import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
 import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
 import { groceryApi } from "../../api/groceryApi";
 import { ApiError } from "../../api/client";
-import type { ProductDto, StoreReportDto } from "../../types";
+import type {
+  CategoryDto,
+  GroupDto,
+  ProducerDto,
+  ProductDto,
+  StockItemStatisticsDto,
+  StoreReportDto,
+} from "../../types";
 
 interface OperationsViewProps {
   activeStoreId: number | null;
@@ -69,6 +79,29 @@ interface DailyChartRow {
 
 const TABLE_PAGE_SIZE = 10;
 const TABLE_ROW_HEIGHT_PX = 33;
+const DICTIONARY_LIMIT = 500;
+const AUTOCOMPLETE_LIMIT = 10;
+
+const productFilterOptions = createFilterOptions<ProductDto>({
+  matchFrom: "any",
+  stringify: (option) => `${option.title} ${option.id}`,
+  limit: AUTOCOMPLETE_LIMIT,
+});
+const groupFilterOptions = createFilterOptions<GroupDto>({
+  matchFrom: "any",
+  stringify: (option) => option.title,
+  limit: AUTOCOMPLETE_LIMIT,
+});
+const categoryFilterOptions = createFilterOptions<CategoryDto>({
+  matchFrom: "any",
+  stringify: (option) => option.title,
+  limit: AUTOCOMPLETE_LIMIT,
+});
+const producerFilterOptions = createFilterOptions<ProducerDto>({
+  matchFrom: "any",
+  stringify: (option) => option.title,
+  limit: AUTOCOMPLETE_LIMIT,
+});
 
 function formatMoney(value: number): string {
   return new Intl.NumberFormat("ru-RU", {
@@ -200,22 +233,37 @@ function buildChartRows(report: StoreReportDto): DailyChartRow[] {
 }
 
 export function OperationsView({ activeStoreId, activeStoreTitle, products }: OperationsViewProps) {
+  const [analyticsTab, setAnalyticsTab] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [report, setReport] = useState<StoreReportDto | null>(null);
+  const [topProducts, setTopProducts] = useState<StockItemStatisticsDto[]>([]);
+  const [antiTopProducts, setAntiTopProducts] = useState<StockItemStatisticsDto[]>([]);
+  const [topLoading, setTopLoading] = useState(false);
   const [hoveredDate, setHoveredDate] = useState<string | null>(null);
   const [tablePage, setTablePage] = useState(0);
+  const [topCount, setTopCount] = useState("5");
+  const [groups, setGroups] = useState<GroupDto[]>([]);
+  const [categories, setCategories] = useState<CategoryDto[]>([]);
+  const [producers, setProducers] = useState<ProducerDto[]>([]);
 
-  const [saleForm, setSaleForm] = useState({ productId: "", date: today(), quantity: "1", unitPrice: "0" });
-  const [lossForm, setLossForm] = useState({ productId: "", date: today(), quantity: "1" });
-  const [receiptForm, setReceiptForm] = useState({ productId: "", date: today(), quantity: "1", cost: "0" });
+  const [saleForm, setSaleForm] = useState({ product: null as ProductDto | null, date: today(), quantity: "1", unitPrice: "0" });
+  const [lossForm, setLossForm] = useState({ product: null as ProductDto | null, date: today(), quantity: "1" });
+  const [receiptForm, setReceiptForm] = useState({ product: null as ProductDto | null, date: today(), quantity: "1", cost: "0" });
   const [statisticsForm, setStatisticsForm] = useState({
     from: "",
     to: "",
-    productId: "",
-    departmentId: "",
-    categoryId: "",
-    producerId: "",
+    product: null as ProductDto | null,
+    department: null as GroupDto | null,
+    category: null as CategoryDto | null,
+    producer: null as ProducerDto | null,
+  });
+  const [topForm, setTopForm] = useState({
+    from: "",
+    to: "",
+    department: null as GroupDto | null,
+    category: null as CategoryDto | null,
+    producer: null as ProducerDto | null,
   });
 
   const selectedStoreId = useMemo(() => activeStoreId, [activeStoreId]);
@@ -259,16 +307,44 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products }: Op
     return fn(selectedStoreId);
   };
 
+  useEffect(() => {
+    if (!selectedStoreId) {
+      setGroups([]);
+      return;
+    }
+    void groceryApi.getGroups(selectedStoreId).then(setGroups).catch(() => setGroups([]));
+  }, [selectedStoreId]);
+
+  useEffect(() => {
+    void Promise.all([
+      groceryApi.getCategories({ limit: DICTIONARY_LIMIT }),
+      groceryApi.getProducers({ limit: DICTIONARY_LIMIT }),
+    ])
+      .then(([c, p]) => {
+        setCategories(c);
+        setProducers(p);
+      })
+      .catch(() => {
+        setCategories([]);
+        setProducers([]);
+      });
+  }, []);
+
+  const getProductTitleById = (id: number): string => {
+    const product = products.find((item) => item.id === id);
+    return product ? product.title : `Товар #${id}`;
+  };
+
   const handleCreateSale = async () => {
     setError(null);
     setSuccess(null);
-    if (!saleForm.productId) {
+    if (!saleForm.product) {
       setError("Выберите товар для продажи.");
       return;
     }
     const result = withStoreValidation((id) =>
       groceryApi.createSale(id, {
-        productId: Number(saleForm.productId),
+        productId: saleForm.product.id,
         date: saleForm.date,
         quantity: Number(saleForm.quantity),
         unitPrice: Number(saleForm.unitPrice),
@@ -286,13 +362,13 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products }: Op
   const handleCreateLoss = async () => {
     setError(null);
     setSuccess(null);
-    if (!lossForm.productId) {
+    if (!lossForm.product) {
       setError("Выберите товар для списания.");
       return;
     }
     const result = withStoreValidation((id) =>
       groceryApi.createLoss(id, {
-        productId: Number(lossForm.productId),
+        productId: lossForm.product.id,
         date: lossForm.date,
         quantity: Number(lossForm.quantity),
       }),
@@ -309,13 +385,13 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products }: Op
   const handleCreateReceipt = async () => {
     setError(null);
     setSuccess(null);
-    if (!receiptForm.productId) {
+    if (!receiptForm.product) {
       setError("Выберите товар для поступления.");
       return;
     }
     const result = withStoreValidation((id) =>
       groceryApi.createReceipt(id, {
-        productId: Number(receiptForm.productId),
+        productId: receiptForm.product.id,
         date: receiptForm.date,
         quantity: Number(receiptForm.quantity),
         cost: Number(receiptForm.cost),
@@ -337,10 +413,10 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products }: Op
       groceryApi.getStatistics(id, {
         from: statisticsForm.from || undefined,
         to: statisticsForm.to || undefined,
-        productId: statisticsForm.productId ? Number(statisticsForm.productId) : undefined,
-        departmentId: statisticsForm.departmentId ? Number(statisticsForm.departmentId) : undefined,
-        categoryId: statisticsForm.categoryId ? Number(statisticsForm.categoryId) : undefined,
-        producerId: statisticsForm.producerId ? Number(statisticsForm.producerId) : undefined,
+        productId: statisticsForm.product?.id,
+        departmentId: statisticsForm.department?.id,
+        categoryId: statisticsForm.category?.id,
+        producerId: statisticsForm.producer?.id,
       }),
     );
     if (!result) return;
@@ -349,6 +425,49 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products }: Op
       setReport(response);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Не удалось загрузить статистику.");
+    }
+  };
+
+  const handleLoadTopProducts = async () => {
+    setError(null);
+    setSuccess(null);
+
+    const parsedTopCount = Number(topCount);
+    const safeTopCount = Number.isFinite(parsedTopCount) && parsedTopCount > 0 ? parsedTopCount : 5;
+
+    const topRequest = withStoreValidation((id) =>
+      groceryApi.getTopProducts(id, {
+        from: topForm.from || undefined,
+        to: topForm.to || undefined,
+        departmentId: topForm.department?.id,
+        categoryId: topForm.category?.id,
+        producerId: topForm.producer?.id,
+        desc: true,
+        count: safeTopCount,
+      }),
+    );
+    const antiTopRequest = withStoreValidation((id) =>
+      groceryApi.getTopProducts(id, {
+        from: topForm.from || undefined,
+        to: topForm.to || undefined,
+        departmentId: topForm.department?.id,
+        categoryId: topForm.category?.id,
+        producerId: topForm.producer?.id,
+        desc: false,
+        count: safeTopCount,
+      }),
+    );
+    if (!topRequest || !antiTopRequest) return;
+
+    try {
+      setTopLoading(true);
+      const [top, antiTop] = await Promise.all([topRequest, antiTopRequest]);
+      setTopProducts(top);
+      setAntiTopProducts(antiTop);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Не удалось загрузить топ товаров.");
+    } finally {
+      setTopLoading(false);
     }
   };
 
@@ -405,20 +524,17 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products }: Op
             <CardContent>
               <Stack spacing={1.5}>
                 <Typography variant="h6">Продажа за день</Typography>
-                <TextField
-                  size="small"
-                  select
-                  label="Товар"
-                  value={saleForm.productId}
+                <Autocomplete
+                  forcePopupIcon={false}
+                  filterOptions={productFilterOptions}
+                  options={products}
+                  value={saleForm.product}
+                  onChange={(_, value) => setSaleForm((prev) => ({ ...prev, product: value }))}
+                  getOptionLabel={(option) => `${option.title} (#${option.id})`}
+                  isOptionEqualToValue={(option, value) => option.id === value.id}
                   disabled={disabled}
-                  onChange={(event) => setSaleForm((prev) => ({ ...prev, productId: event.target.value }))}
-                >
-                  {products.map((product) => (
-                    <MenuItem key={product.id} value={String(product.id)}>
-                      #{product.id} {product.title}
-                    </MenuItem>
-                  ))}
-                </TextField>
+                  renderInput={(params) => <TextField {...params} size="small" label="Товар" />}
+                />
                 <TextField
                   size="small"
                   type="date"
@@ -457,20 +573,17 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products }: Op
             <CardContent>
               <Stack spacing={1.5}>
                 <Typography variant="h6">Списание за день</Typography>
-                <TextField
-                  size="small"
-                  select
-                  label="Товар"
-                  value={lossForm.productId}
+                <Autocomplete
+                  forcePopupIcon={false}
+                  filterOptions={productFilterOptions}
+                  options={products}
+                  value={lossForm.product}
+                  onChange={(_, value) => setLossForm((prev) => ({ ...prev, product: value }))}
+                  getOptionLabel={(option) => `${option.title} (#${option.id})`}
+                  isOptionEqualToValue={(option, value) => option.id === value.id}
                   disabled={disabled}
-                  onChange={(event) => setLossForm((prev) => ({ ...prev, productId: event.target.value }))}
-                >
-                  {products.map((product) => (
-                    <MenuItem key={product.id} value={String(product.id)}>
-                      #{product.id} {product.title}
-                    </MenuItem>
-                  ))}
-                </TextField>
+                  renderInput={(params) => <TextField {...params} size="small" label="Товар" />}
+                />
                 <TextField
                   size="small"
                   type="date"
@@ -501,20 +614,17 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products }: Op
             <CardContent>
               <Stack spacing={1.5}>
                 <Typography variant="h6">Поступление за день</Typography>
-                <TextField
-                  size="small"
-                  select
-                  label="Товар"
-                  value={receiptForm.productId}
+                <Autocomplete
+                  forcePopupIcon={false}
+                  filterOptions={productFilterOptions}
+                  options={products}
+                  value={receiptForm.product}
+                  onChange={(_, value) => setReceiptForm((prev) => ({ ...prev, product: value }))}
+                  getOptionLabel={(option) => `${option.title} (#${option.id})`}
+                  isOptionEqualToValue={(option, value) => option.id === value.id}
                   disabled={disabled}
-                  onChange={(event) => setReceiptForm((prev) => ({ ...prev, productId: event.target.value }))}
-                >
-                  {products.map((product) => (
-                    <MenuItem key={product.id} value={String(product.id)}>
-                      #{product.id} {product.title}
-                    </MenuItem>
-                  ))}
-                </TextField>
+                  renderInput={(params) => <TextField {...params} size="small" label="Товар" />}
+                />
                 <TextField
                   size="small"
                   type="date"
@@ -551,6 +661,12 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products }: Op
 
       <Card>
         <CardContent>
+          <Tabs value={analyticsTab} onChange={(_, value: number) => setAnalyticsTab(value)} sx={{ mb: 2 }}>
+            <Tab label="Статистика" />
+            <Tab label="Топ товары" />
+          </Tabs>
+
+          {analyticsTab === 0 && (
           <Stack spacing={1.5}>
             <Typography variant="h6">Статистика</Typography>
             <Grid container spacing={1}>
@@ -579,47 +695,55 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products }: Op
                 />
               </Grid>
               <Grid size={{ xs: 12, md: 2 }}>
-                <TextField
-                  size="small"
-                  type="number"
-                  fullWidth
-                  label="ID товара"
+                <Autocomplete
+                  forcePopupIcon={false}
+                  filterOptions={productFilterOptions}
+                  options={products}
+                  value={statisticsForm.product}
+                  onChange={(_, value) => setStatisticsForm((prev) => ({ ...prev, product: value }))}
+                  getOptionLabel={(option) => option.title}
+                  isOptionEqualToValue={(option, value) => option.id === value.id}
                   disabled={disabled}
-                  value={statisticsForm.productId}
-                  onChange={(event) => setStatisticsForm((prev) => ({ ...prev, productId: event.target.value }))}
+                  renderInput={(params) => <TextField {...params} size="small" label="Товар" />}
                 />
               </Grid>
               <Grid size={{ xs: 12, md: 2 }}>
-                <TextField
-                  size="small"
-                  type="number"
-                  fullWidth
-                  label="ID отдела"
+                <Autocomplete
+                  forcePopupIcon={false}
+                  filterOptions={groupFilterOptions}
+                  options={groups}
+                  value={statisticsForm.department}
+                  onChange={(_, value) => setStatisticsForm((prev) => ({ ...prev, department: value }))}
+                  getOptionLabel={(option) => option.title}
+                  isOptionEqualToValue={(option, value) => option.id === value.id}
                   disabled={disabled}
-                  value={statisticsForm.departmentId}
-                  onChange={(event) => setStatisticsForm((prev) => ({ ...prev, departmentId: event.target.value }))}
+                  renderInput={(params) => <TextField {...params} size="small" label="Отдел" />}
                 />
               </Grid>
               <Grid size={{ xs: 12, md: 2 }}>
-                <TextField
-                  size="small"
-                  type="number"
-                  fullWidth
-                  label="ID категории"
+                <Autocomplete
+                  forcePopupIcon={false}
+                  filterOptions={categoryFilterOptions}
+                  options={categories}
+                  value={statisticsForm.category}
+                  onChange={(_, value) => setStatisticsForm((prev) => ({ ...prev, category: value }))}
+                  getOptionLabel={(option) => option.title}
+                  isOptionEqualToValue={(option, value) => option.id === value.id}
                   disabled={disabled}
-                  value={statisticsForm.categoryId}
-                  onChange={(event) => setStatisticsForm((prev) => ({ ...prev, categoryId: event.target.value }))}
+                  renderInput={(params) => <TextField {...params} size="small" label="Категория" />}
                 />
               </Grid>
               <Grid size={{ xs: 12, md: 2 }}>
-                <TextField
-                  size="small"
-                  type="number"
-                  fullWidth
-                  label="ID производителя"
+                <Autocomplete
+                  forcePopupIcon={false}
+                  filterOptions={producerFilterOptions}
+                  options={producers}
+                  value={statisticsForm.producer}
+                  onChange={(_, value) => setStatisticsForm((prev) => ({ ...prev, producer: value }))}
+                  getOptionLabel={(option) => option.title}
+                  isOptionEqualToValue={(option, value) => option.id === value.id}
                   disabled={disabled}
-                  value={statisticsForm.producerId}
-                  onChange={(event) => setStatisticsForm((prev) => ({ ...prev, producerId: event.target.value }))}
+                  renderInput={(params) => <TextField {...params} size="small" label="Производитель" />}
                 />
               </Grid>
             </Grid>
@@ -896,9 +1020,177 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products }: Op
                     По выбранным фильтрам и периоду товары не найдены.
                   </Alert>
                 )}
+
               </Stack>
             )}
           </Stack>
+          )}
+
+          {analyticsTab === 1 && (
+            <Stack spacing={1.5}>
+              <Typography variant="h6">Лидеры по прибыли и убыточные</Typography>
+              <Grid container spacing={1}>
+                <Grid size={{ xs: 12, md: 2 }}>
+                  <TextField
+                    size="small"
+                    type="date"
+                    fullWidth
+                    label="С"
+                    slotProps={{ inputLabel: { shrink: true } }}
+                    disabled={disabled}
+                    value={topForm.from}
+                    onChange={(event) => setTopForm((prev) => ({ ...prev, from: event.target.value }))}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, md: 2 }}>
+                  <TextField
+                    size="small"
+                    type="date"
+                    fullWidth
+                    label="По"
+                    slotProps={{ inputLabel: { shrink: true } }}
+                    disabled={disabled}
+                    value={topForm.to}
+                    onChange={(event) => setTopForm((prev) => ({ ...prev, to: event.target.value }))}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, md: 2 }}>
+                  <Autocomplete
+                    forcePopupIcon={false}
+                    filterOptions={groupFilterOptions}
+                    options={groups}
+                    value={topForm.department}
+                    onChange={(_, value) => setTopForm((prev) => ({ ...prev, department: value }))}
+                    getOptionLabel={(option) => option.title}
+                    isOptionEqualToValue={(option, value) => option.id === value.id}
+                    disabled={disabled}
+                    renderInput={(params) => <TextField {...params} size="small" label="Отдел" />}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, md: 2 }}>
+                  <Autocomplete
+                    forcePopupIcon={false}
+                    filterOptions={categoryFilterOptions}
+                    options={categories}
+                    value={topForm.category}
+                    onChange={(_, value) => setTopForm((prev) => ({ ...prev, category: value }))}
+                    getOptionLabel={(option) => option.title}
+                    isOptionEqualToValue={(option, value) => option.id === value.id}
+                    disabled={disabled}
+                    renderInput={(params) => <TextField {...params} size="small" label="Категория" />}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, md: 2 }}>
+                  <Autocomplete
+                    forcePopupIcon={false}
+                    filterOptions={producerFilterOptions}
+                    options={producers}
+                    value={topForm.producer}
+                    onChange={(_, value) => setTopForm((prev) => ({ ...prev, producer: value }))}
+                    getOptionLabel={(option) => option.title}
+                    isOptionEqualToValue={(option, value) => option.id === value.id}
+                    disabled={disabled}
+                    renderInput={(params) => <TextField {...params} size="small" label="Производитель" />}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, md: 2 }}>
+                  <TextField
+                    size="small"
+                    type="number"
+                    fullWidth
+                    label="ТОП N"
+                    disabled={disabled}
+                    value={topCount}
+                    onChange={(event) => setTopCount(event.target.value)}
+                  />
+                </Grid>
+              </Grid>
+              <Button variant="outlined" onClick={handleLoadTopProducts} disabled={disabled}>
+                Загрузить топ товары
+              </Button>
+
+              <Grid container spacing={2}>
+                <Grid size={{ xs: 12, md: 6 }}>
+                  <Card variant="outlined">
+                    <CardContent>
+                      <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                        Лидеры по прибыли
+                      </Typography>
+                      {topLoading ? (
+                        <Typography variant="body2" color="text.secondary">
+                          Загрузка...
+                        </Typography>
+                      ) : topProducts.length === 0 ? (
+                        <Typography variant="body2" color="text.secondary">
+                          Нет данных.
+                        </Typography>
+                      ) : (
+                        <Table size="small">
+                          <TableHead>
+                            <TableRow>
+                              <TableCell>Товар</TableCell>
+                              <TableCell>Отдел</TableCell>
+                              <TableCell>Кол-во</TableCell>
+                              <TableCell>Прибыль</TableCell>
+                            </TableRow>
+                          </TableHead>
+                          <TableBody>
+                            {topProducts.map((item) => (
+                              <TableRow key={`top-${item.id}-${item.groupId ?? "none"}`}>
+                                <TableCell>{getProductTitleById(item.id)}</TableCell>
+                                <TableCell>{item.groupTitle ?? "-"}</TableCell>
+                                <TableCell>{item.count}</TableCell>
+                                <TableCell>{formatMoney(item.income - item.sumCost)}</TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      )}
+                    </CardContent>
+                  </Card>
+                </Grid>
+                <Grid size={{ xs: 12, md: 6 }}>
+                  <Card variant="outlined">
+                    <CardContent>
+                      <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                        Убыточные
+                      </Typography>
+                      {topLoading ? (
+                        <Typography variant="body2" color="text.secondary">
+                          Загрузка...
+                        </Typography>
+                      ) : antiTopProducts.length === 0 ? (
+                        <Typography variant="body2" color="text.secondary">
+                          Нет данных.
+                        </Typography>
+                      ) : (
+                        <Table size="small">
+                          <TableHead>
+                            <TableRow>
+                              <TableCell>Товар</TableCell>
+                              <TableCell>Отдел</TableCell>
+                              <TableCell>Кол-во</TableCell>
+                              <TableCell>Прибыль</TableCell>
+                            </TableRow>
+                          </TableHead>
+                          <TableBody>
+                            {antiTopProducts.map((item) => (
+                              <TableRow key={`anti-${item.id}-${item.groupId ?? "none"}`}>
+                                <TableCell>{getProductTitleById(item.id)}</TableCell>
+                                <TableCell>{item.groupTitle ?? "-"}</TableCell>
+                                <TableCell>{item.count}</TableCell>
+                                <TableCell>{formatMoney(item.income - item.sumCost)}</TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      )}
+                    </CardContent>
+                  </Card>
+                </Grid>
+              </Grid>
+            </Stack>
+          )}
         </CardContent>
       </Card>
     </Stack>

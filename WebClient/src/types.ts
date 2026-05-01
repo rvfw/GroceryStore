@@ -171,3 +171,13 @@ export interface StoreReportDto {
   losses: DailyLossDto[];
   receipts: DailyReceiptDto[];
 }
+
+export interface StockItemStatisticsDto {
+  id: Id;
+  storeId: Id;
+  sumCost: number;
+  income: number;
+  count: number;
+  groupId?: Id | null;
+  groupTitle?: string | null;
+}

@@ -19,6 +19,50 @@ interface RequestConfig<TBody> {
   body?: TBody;
 }
 
+function normalizeApiErrorMessage(payload: unknown, status: number): string {
+  if (!payload || typeof payload !== "object") {
+    return `Ошибка запроса. Код: ${status}`;
+  }
+
+  const data = payload as Record<string, unknown>;
+
+  if (typeof data.title === "string" && data.title.trim()) {
+    return data.title;
+  }
+
+  if (typeof data.detail === "string" && data.detail.trim()) {
+    return data.detail;
+  }
+
+  const errors = data.errors;
+  if (Array.isArray(errors) && errors.length > 0) {
+    const parsed = errors
+      .map((item) => {
+        if (typeof item === "string") return item;
+        if (item && typeof item === "object") {
+          const e = item as Record<string, unknown>;
+          const identifier = typeof e.identifier === "string" ? e.identifier : "";
+          const message =
+            typeof e.errorMessage === "string"
+              ? e.errorMessage
+              : typeof e.error_message === "string"
+                ? e.error_message
+                : "";
+          if (identifier && message) return `${identifier}: ${message}`;
+          return message || identifier || "";
+        }
+        return "";
+      })
+      .filter(Boolean);
+
+    if (parsed.length > 0) {
+      return parsed.join("; ");
+    }
+  }
+
+  return `Ошибка запроса. Код: ${status}`;
+}
+
 export async function apiRequest<TResponse, TBody = undefined>(
   path: string,
   config: RequestConfig<TBody> = {},
@@ -35,10 +79,7 @@ export async function apiRequest<TResponse, TBody = undefined>(
 
   if (!response.ok) {
     const details = payload && typeof payload === "object" ? payload : undefined;
-    const errors = details && "errors" in details ? (details as { errors?: string[] }).errors : undefined;
-    const message = errors?.length
-      ? errors.join(", ")
-      : `Ошибка запроса. Код: ${response.status}`;
+    const message = normalizeApiErrorMessage(payload, response.status);
     throw new ApiError(message, response.status, details);
   }
 
