@@ -26,12 +26,28 @@ function normalizeApiErrorMessage(payload: unknown, status: number): string {
 
   const data = payload as Record<string, unknown>;
 
+  const translateError = (message: string): string => {
+    const normalized = message.trim();
+    const lower = normalized.toLowerCase();
+    if (!normalized) return normalized;
+
+    if (lower.includes("insufficient stock")) return "Недостаточно товара на складе для этой операции.";
+    if (lower.includes("store was not found")) return "Магазин не найден.";
+    if (lower.includes("product was not found")) return "Товар не найден.";
+    if (lower.includes("stock item was not found")) return "Позиция инвентаря не найдена.";
+    if (lower.includes("group with this title already exists")) return "Отдел с таким названием уже существует.";
+    if (lower.includes("already exists")) return "Запись с таким названием уже существует.";
+    if (lower.includes("must be less than or equal")) return "Дата \"С\" должна быть меньше или равна дате \"По\".";
+
+    return normalized;
+  };
+
   if (typeof data.title === "string" && data.title.trim()) {
-    return data.title;
+    return translateError(data.title);
   }
 
   if (typeof data.detail === "string" && data.detail.trim()) {
-    return data.detail;
+    return translateError(data.detail);
   }
 
   const errors = data.errors;
@@ -56,7 +72,7 @@ function normalizeApiErrorMessage(payload: unknown, status: number): string {
       .filter(Boolean);
 
     if (parsed.length > 0) {
-      return parsed.join("; ");
+      return parsed.map(translateError).join("; ");
     }
   }
 

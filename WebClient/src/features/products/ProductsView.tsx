@@ -46,7 +46,11 @@ function findExactTitleMatch<T extends { title: string }>(items: T[], title: str
   return items.find((item) => normalizeTitle(item.title) === normalized) ?? null;
 }
 
-export function ProductsView() {
+interface ProductsViewProps {
+  onProductsChanged?: () => Promise<void> | void;
+}
+
+export function ProductsView({ onProductsChanged }: ProductsViewProps) {
   const [products, setProducts] = useState<ProductDto[]>([]);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [producers, setProducers] = useState<ProducerDto[]>([]);
@@ -399,6 +403,7 @@ export function ProductsView() {
       setGradeQuery("");
       await loadDictionaries();
       await loadProducts();
+      await onProductsChanged?.();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Не удалось создать товар.");
     }
@@ -765,6 +770,7 @@ export function ProductsView() {
               }}
               rowsPerPageOptions={PRODUCT_PAGE_SIZE_OPTIONS}
               labelRowsPerPage="Строк на странице"
+              labelDisplayedRows={({ from, to, count }) => `${from}-${to} из ${count !== -1 ? count : `более ${to}`}`}
             />
           </Stack>
         </CardContent>

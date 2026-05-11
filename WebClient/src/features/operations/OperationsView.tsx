@@ -31,6 +31,7 @@ import type {
   GroupDto,
   ProducerDto,
   ProductDto,
+  StockItemDto,
   StockItemStatisticsDto,
   StoreReportDto,
 } from "../../types";
@@ -39,6 +40,7 @@ interface OperationsViewProps {
   activeStoreId: number | null;
   activeStoreTitle: string | null;
   products: ProductDto[];
+  mode?: "operations" | "statistics" | "all";
 }
 
 function today(): string {
@@ -84,7 +86,7 @@ const AUTOCOMPLETE_LIMIT = 10;
 
 const productFilterOptions = createFilterOptions<ProductDto>({
   matchFrom: "any",
-  stringify: (option) => `${option.title} ${option.id}`,
+  stringify: (option) => option.title,
   limit: AUTOCOMPLETE_LIMIT,
 });
 const groupFilterOptions = createFilterOptions<GroupDto>({
@@ -232,7 +234,9 @@ function buildChartRows(report: StoreReportDto): DailyChartRow[] {
   });
 }
 
-export function OperationsView({ activeStoreId, activeStoreTitle, products }: OperationsViewProps) {
+export function OperationsView({ activeStoreId, activeStoreTitle, products, mode = "all" }: OperationsViewProps) {
+  const showOperations = mode === "operations" || mode === "all";
+  const showStatistics = mode === "statistics" || mode === "all";
   const [analyticsTab, setAnalyticsTab] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -246,10 +250,18 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products }: Op
   const [groups, setGroups] = useState<GroupDto[]>([]);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [producers, setProducers] = useState<ProducerDto[]>([]);
+  const [inventoryItems, setInventoryItems] = useState<StockItemDto[]>([]);
 
   const [saleForm, setSaleForm] = useState({ product: null as ProductDto | null, date: today(), quantity: "1", unitPrice: "0" });
   const [lossForm, setLossForm] = useState({ product: null as ProductDto | null, date: today(), quantity: "1" });
-  const [receiptForm, setReceiptForm] = useState({ product: null as ProductDto | null, date: today(), quantity: "1", cost: "0" });
+  const [receiptForm, setReceiptForm] = useState({
+    product: null as ProductDto | null,
+    date: today(),
+    quantity: "1",
+    cost: "0",
+    group: null as GroupDto | null,
+    groupInput: "",
+  });
   const [statisticsForm, setStatisticsForm] = useState({
     from: "",
     to: "",
@@ -268,6 +280,14 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products }: Op
 
   const selectedStoreId = useMemo(() => activeStoreId, [activeStoreId]);
   const disabled = selectedStoreId === null;
+  const inventoryProducts = useMemo(
+    () => products.filter((product) => inventoryItems.some((item) => item.product.id === product.id && item.count > 0)),
+    [inventoryItems, products],
+  );
+  const receiptProductIsInInventory = useMemo(
+    () => !!receiptForm.product && inventoryItems.some((item) => item.product.id === receiptForm.product!.id),
+    [inventoryItems, receiptForm.product],
+  );
   const chartRows = useMemo(() => (report ? buildChartRows(report) : []), [report]);
   const tableRowsDesc = useMemo(() => [...chartRows].reverse(), [chartRows]);
   const totalTablePages = useMemo(
@@ -310,9 +330,21 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products }: Op
   useEffect(() => {
     if (!selectedStoreId) {
       setGroups([]);
+      setInventoryItems([]);
       return;
     }
-    void groceryApi.getGroups(selectedStoreId).then(setGroups).catch(() => setGroups([]));
+    void Promise.all([
+      groceryApi.getGroups(selectedStoreId),
+      groceryApi.getInventory(selectedStoreId),
+    ])
+      .then(([loadedGroups, loadedInventory]) => {
+        setGroups(loadedGroups);
+        setInventoryItems(loadedInventory);
+      })
+      .catch(() => {
+        setGroups([]);
+        setInventoryItems([]);
+      });
   }, [selectedStoreId]);
 
   useEffect(() => {
@@ -332,7 +364,7 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products }: Op
 
   const getProductTitleById = (id: number): string => {
     const product = products.find((item) => item.id === id);
-    return product ? product.title : `Товар #${id}`;
+    return product ? product.title : "Товар";
   };
 
   const handleCreateSale = async () => {
@@ -389,18 +421,49 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products }: Op
       setError("Выберите товар для поступления.");
       return;
     }
-    const result = withStoreValidation((id) =>
-      groceryApi.createReceipt(id, {
-        productId: receiptForm.product.id,
+    const result = withStoreValidation(async (id) => {
+      const productId = receiptForm.product!.id;
+      await groceryApi.createReceipt(id, {
+        productId,
         date: receiptForm.date,
         quantity: Number(receiptForm.quantity),
         cost: Number(receiptForm.cost),
-      }),
-    );
+      });
+
+      const existsInInventory = inventoryItems.some((item) => item.product.id === productId);
+      if (!existsInInventory) {
+        let groupId = receiptForm.group?.id ?? null;
+        const typedGroupTitle = receiptForm.groupInput.trim();
+        if (!groupId && typedGroupTitle) {
+          const existingGroup = groups.find(
+            (group) => group.title.trim().toLowerCase() === typedGroupTitle.toLowerCase(),
+          );
+          if (existingGroup) {
+            groupId = existingGroup.id;
+          } else {
+            const createdGroup = await groceryApi.createGroup(id, { title: typedGroupTitle });
+            groupId = createdGroup.id;
+            setGroups((prev) => [...prev, createdGroup]);
+          }
+        }
+
+        if (groupId) {
+          const updatedInventory = await groceryApi.getInventory(id);
+          const newItem = updatedInventory.find((item) => item.product.id === productId);
+          if (newItem) {
+            await groceryApi.updateStockItem(id, productId, { groupId });
+          }
+        }
+      }
+
+      const refreshedInventory = await groceryApi.getInventory(id);
+      setInventoryItems(refreshedInventory);
+    });
     if (!result) return;
     try {
       await result;
       setSuccess("Поступление успешно зарегистрировано.");
+      setReceiptForm((prev) => ({ ...prev, group: null, groupInput: "" }));
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Не удалось зарегистрировать поступление.");
     }
@@ -504,7 +567,7 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products }: Op
 
   return (
     <Stack spacing={2}>
-      <Typography variant="h5">Операции</Typography>
+      <Typography variant="h5">{showOperations && !showStatistics ? "Операции" : "Статистика"}</Typography>
       <Typography variant="body1">
         Активный магазин:{" "}
         {selectedStoreId
@@ -518,7 +581,101 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products }: Op
         <Alert severity="info">Сначала выберите магазин. Операции и статистика без него недоступны.</Alert>
       )}
 
+      {showOperations && (
       <Grid container spacing={2}>
+        <Grid size={{ xs: 12, md: 4 }}>
+          <Card>
+            <CardContent>
+              <Stack spacing={1.5}>
+                <Typography variant="h6">Поступление за день</Typography>
+                <Autocomplete
+                  forcePopupIcon={false}
+                  filterOptions={productFilterOptions}
+                  options={products}
+                  value={receiptForm.product}
+                  onChange={(_, value) => setReceiptForm((prev) => ({ ...prev, product: value, group: null, groupInput: "" }))}
+                  getOptionLabel={(option) => option.title}
+                  isOptionEqualToValue={(option, value) => option.id === value.id}
+                  disabled={disabled}
+                  renderInput={(params) => <TextField {...params} size="small" label="Товар" helperText=" " />}
+                />
+                <TextField
+                  size="small"
+                  type="date"
+                  label="Дата"
+                  slotProps={{ inputLabel: { shrink: true } }}
+                  disabled={disabled}
+                  value={receiptForm.date}
+                  onChange={(event) => setReceiptForm((prev) => ({ ...prev, date: event.target.value }))}
+                />
+                <TextField
+                  size="small"
+                  type="number"
+                  label="Количество"
+                  disabled={disabled}
+                  value={receiptForm.quantity}
+                  onChange={(event) => setReceiptForm((prev) => ({ ...prev, quantity: event.target.value }))}
+                />
+                <TextField
+                  size="small"
+                  type="number"
+                  label="Общая стоимость"
+                  disabled={disabled}
+                  value={receiptForm.cost}
+                  onChange={(event) => setReceiptForm((prev) => ({ ...prev, cost: event.target.value }))}
+                />
+                <Autocomplete
+                  freeSolo
+                  clearOnBlur={false}
+                  forcePopupIcon={false}
+                  filterOptions={groupFilterOptions}
+                  options={groups}
+                  value={receiptForm.group}
+                  inputValue={receiptForm.groupInput}
+                  onInputChange={(_, value, reason) => {
+                    if (reason === "reset" && !value) return;
+                    setReceiptForm((prev) => ({ ...prev, groupInput: value }));
+                    if (receiptForm.group && receiptForm.group.title.trim().toLowerCase() !== value.trim().toLowerCase()) {
+                      setReceiptForm((prev) => ({ ...prev, group: null }));
+                    }
+                  }}
+                  onChange={(_, value) =>
+                    setReceiptForm((prev) => ({
+                      ...prev,
+                      group: typeof value === "string" ? null : value,
+                      groupInput: typeof value === "string" ? value : (value?.title ?? prev.groupInput),
+                    }))
+                  }
+                  getOptionLabel={(option) => (typeof option === "string" ? option : option.title)}
+                  isOptionEqualToValue={(option, value) => option.id === value.id}
+                  disabled={disabled || !receiptForm.product || receiptProductIsInInventory}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      size="small"
+                      label="Отдел для нового товара"
+                      helperText={
+                        !receiptForm.product
+                          ? "Сначала выберите товар."
+                          : receiptProductIsInInventory
+                            ? "Товар уже есть на складе: отдел менять здесь не требуется."
+                            : receiptForm.groupInput.trim() &&
+                                !receiptForm.group &&
+                                !groups.some((g) => g.title.trim().toLowerCase() === receiptForm.groupInput.trim().toLowerCase())
+                              ? "Будет создан новый отдел."
+                              : " "
+                      }
+                    />
+                  )}
+                />
+                <Button variant="contained" onClick={handleCreateReceipt} disabled={disabled}>
+                  Зарегистрировать поступление
+                </Button>
+              </Stack>
+            </CardContent>
+          </Card>
+        </Grid>
+
         <Grid size={{ xs: 12, md: 4 }}>
           <Card>
             <CardContent>
@@ -527,13 +684,20 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products }: Op
                 <Autocomplete
                   forcePopupIcon={false}
                   filterOptions={productFilterOptions}
-                  options={products}
+                  options={inventoryProducts}
                   value={saleForm.product}
                   onChange={(_, value) => setSaleForm((prev) => ({ ...prev, product: value }))}
-                  getOptionLabel={(option) => `${option.title} (#${option.id})`}
+                  getOptionLabel={(option) => option.title}
                   isOptionEqualToValue={(option, value) => option.id === value.id}
                   disabled={disabled}
-                  renderInput={(params) => <TextField {...params} size="small" label="Товар" />}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      size="small"
+                      label="Товар"
+                      helperText={!disabled && inventoryProducts.length === 0 ? "На складе нет доступных товаров." : " "}
+                    />
+                  )}
                 />
                 <TextField
                   size="small"
@@ -576,13 +740,20 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products }: Op
                 <Autocomplete
                   forcePopupIcon={false}
                   filterOptions={productFilterOptions}
-                  options={products}
+                  options={inventoryProducts}
                   value={lossForm.product}
                   onChange={(_, value) => setLossForm((prev) => ({ ...prev, product: value }))}
-                  getOptionLabel={(option) => `${option.title} (#${option.id})`}
+                  getOptionLabel={(option) => option.title}
                   isOptionEqualToValue={(option, value) => option.id === value.id}
                   disabled={disabled}
-                  renderInput={(params) => <TextField {...params} size="small" label="Товар" />}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      size="small"
+                      label="Товар"
+                      helperText={!disabled && inventoryProducts.length === 0 ? "На складе нет доступных товаров." : " "}
+                    />
+                  )}
                 />
                 <TextField
                   size="small"
@@ -608,57 +779,10 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products }: Op
             </CardContent>
           </Card>
         </Grid>
-
-        <Grid size={{ xs: 12, md: 4 }}>
-          <Card>
-            <CardContent>
-              <Stack spacing={1.5}>
-                <Typography variant="h6">Поступление за день</Typography>
-                <Autocomplete
-                  forcePopupIcon={false}
-                  filterOptions={productFilterOptions}
-                  options={products}
-                  value={receiptForm.product}
-                  onChange={(_, value) => setReceiptForm((prev) => ({ ...prev, product: value }))}
-                  getOptionLabel={(option) => `${option.title} (#${option.id})`}
-                  isOptionEqualToValue={(option, value) => option.id === value.id}
-                  disabled={disabled}
-                  renderInput={(params) => <TextField {...params} size="small" label="Товар" />}
-                />
-                <TextField
-                  size="small"
-                  type="date"
-                  label="Дата"
-                  slotProps={{ inputLabel: { shrink: true } }}
-                  disabled={disabled}
-                  value={receiptForm.date}
-                  onChange={(event) => setReceiptForm((prev) => ({ ...prev, date: event.target.value }))}
-                />
-                <TextField
-                  size="small"
-                  type="number"
-                  label="Количество"
-                  disabled={disabled}
-                  value={receiptForm.quantity}
-                  onChange={(event) => setReceiptForm((prev) => ({ ...prev, quantity: event.target.value }))}
-                />
-                <TextField
-                  size="small"
-                  type="number"
-                  label="Общая стоимость"
-                  disabled={disabled}
-                  value={receiptForm.cost}
-                  onChange={(event) => setReceiptForm((prev) => ({ ...prev, cost: event.target.value }))}
-                />
-                <Button variant="contained" onClick={handleCreateReceipt} disabled={disabled}>
-                  Зарегистрировать поступление
-                </Button>
-              </Stack>
-            </CardContent>
-          </Card>
-        </Grid>
       </Grid>
+      )}
 
+      {showStatistics && (
       <Card>
         <CardContent>
           <Tabs value={analyticsTab} onChange={(_, value: number) => setAnalyticsTab(value)} sx={{ mb: 2 }}>
@@ -1193,6 +1317,7 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products }: Op
           )}
         </CardContent>
       </Card>
+      )}
     </Stack>
   );
 }

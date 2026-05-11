@@ -3,6 +3,7 @@ import { AppBar, Alert, Box, Container, CssBaseline, Tab, Tabs, Toolbar, Typogra
 import StorefrontIcon from "@mui/icons-material/Storefront";
 import CategoryIcon from "@mui/icons-material/Category";
 import AssessmentIcon from "@mui/icons-material/Assessment";
+import PointOfSaleIcon from "@mui/icons-material/PointOfSale";
 import { ProductsView } from "./features/products/ProductsView";
 import { StoresView } from "./features/stores/StoresView";
 import { OperationsView } from "./features/operations/OperationsView";
@@ -95,10 +96,11 @@ export default function App() {
           <Tabs value={tab} onChange={(_, value: number) => setTab(value)} sx={{ mb: 2 }}>
             <Tab icon={<CategoryIcon />} iconPosition="start" label="Товары" />
             <Tab icon={<StorefrontIcon />} iconPosition="start" label="Магазины" />
-            <Tab icon={<AssessmentIcon />} iconPosition="start" label="Операции" />
+            <Tab icon={<PointOfSaleIcon />} iconPosition="start" label="Операции" />
+            <Tab icon={<AssessmentIcon />} iconPosition="start" label="Статистика" />
           </Tabs>
 
-          {tab === 0 && <ProductsView />}
+          {tab === 0 && <ProductsView onProductsChanged={loadProducts} />}
           {tab === 1 && (
             <StoresView
               products={products}
@@ -107,7 +109,20 @@ export default function App() {
             />
           )}
           {tab === 2 && (
-            <OperationsView activeStoreId={activeStoreId} activeStoreTitle={activeStoreTitle} products={products} />
+            <OperationsView
+              mode="operations"
+              activeStoreId={activeStoreId}
+              activeStoreTitle={activeStoreTitle}
+              products={products}
+            />
+          )}
+          {tab === 3 && (
+            <OperationsView
+              mode="statistics"
+              activeStoreId={activeStoreId}
+              activeStoreTitle={activeStoreTitle}
+              products={products}
+            />
           )}
         </Container>
       </Box>
