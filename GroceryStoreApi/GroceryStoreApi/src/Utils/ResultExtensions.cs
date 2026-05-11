@@ -4,6 +4,40 @@ namespace GroceryStoreApi.Utils;
 
 public static class ResultExtensions
 {
+    public static object ToErrorResponse(this Result result)
+    {
+        if (result.ValidationErrors != null && result.ValidationErrors.Any())
+        {
+            return new
+            {
+                errors = result.ValidationErrors.Select(e => new
+                {
+                    identifier = e.Identifier,
+                    errorMessage = e.ErrorMessage
+                })
+            };
+        }
+
+        return new { errors = result.Errors };
+    }
+
+    public static object ToErrorResponse<T>(this Result<T> result)
+    {
+        if (result.ValidationErrors != null && result.ValidationErrors.Any())
+        {
+            return new
+            {
+                errors = result.ValidationErrors.Select(e => new
+                {
+                    identifier = e.Identifier,
+                    errorMessage = e.ErrorMessage
+                })
+            };
+        }
+
+        return new { errors = result.Errors };
+    }
+
     public static Result<TDestination> MapFailure<TDestination>(this Result result)
     {
         return result.Status switch

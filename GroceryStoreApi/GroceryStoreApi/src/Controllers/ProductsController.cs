@@ -1,5 +1,7 @@
+using Ardalis.Result;
 using GroceryStoreApi.DTOs;
 using GroceryStoreApi.Services;
+using GroceryStoreApi.Utils;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GroceryStoreApi.Controllers;
@@ -15,31 +17,41 @@ public class ProductsController(IProductsService productsService) : ControllerBa
         [FromQuery] string query = "",
         [FromQuery] int limit = 10)
     {
-        var products = await productsService.FindProductsAsync(categoryId, producerId, query, limit);
-        return Ok(products);
+        var result = await productsService.FindProductsAsync(categoryId, producerId, query, limit);
+        if (result.IsSuccess)
+            return Ok(result.Value);
+
+        return StatusCode(result.Status.ToHttpStatusCode(), result.ToErrorResponse());
     }
 
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ProductDto>> GetById(int id)
     {
-        var product = await productsService.GetByIdAsync(id);
-        if (product == null)
-            return NotFound();
-        return Ok(product);
+        var result = await productsService.GetByIdAsync(id);
+        if (result.IsSuccess)
+            return Ok(result.Value);
+
+        return StatusCode(result.Status.ToHttpStatusCode(), result.ToErrorResponse());
     }
 
     [HttpPost]
     public async Task<ActionResult<ProductDto>> Create([FromBody] CreateProductRequest request)
     {
-        var product = await productsService.CreateAsync(request);
-        return CreatedAtAction(nameof(GetById), new { id = product.Id }, product);
+        var result = await productsService.CreateAsync(request);
+        if (result.Status == ResultStatus.Created)
+            return CreatedAtAction(nameof(GetById), new { id = result.Value.Id }, result.Value);
+
+        return StatusCode(result.Status.ToHttpStatusCode(), result.ToErrorResponse());
     }
 
     [HttpPost("categories")]
     public async Task<ActionResult<CategoryDto>> CreateCategory([FromBody] CreateCategoryRequest request)
     {
-        var category = await productsService.CreateCategoryAsync(request);
-        return CreatedAtAction(nameof(FindCategories), new { id = category.Id }, category);
+        var result = await productsService.CreateCategoryAsync(request);
+        if (result.Status == ResultStatus.Created)
+            return CreatedAtAction(nameof(FindCategories), new { id = result.Value.Id }, result.Value);
+
+        return StatusCode(result.Status.ToHttpStatusCode(), result.ToErrorResponse());
     }
 
     [HttpGet("categories")]
@@ -47,15 +59,21 @@ public class ProductsController(IProductsService productsService) : ControllerBa
         [FromQuery] string query = "",
         [FromQuery] int limit = 10)
     {
-        var categories = await productsService.FindCategoriesAsync(query, limit);
-        return Ok(categories);
+        var result = await productsService.FindCategoriesAsync(query, limit);
+        if (result.IsSuccess)
+            return Ok(result.Value);
+
+        return StatusCode(result.Status.ToHttpStatusCode(), result.ToErrorResponse());
     }
 
     [HttpPost("producers")]
     public async Task<ActionResult<ProducerDto>> CreateProducer([FromBody] CreateProducerRequest request)
     {
-        var producer = await productsService.CreateProducerAsync(request);
-        return CreatedAtAction(nameof(FindProducers), new { id = producer.Id }, producer);
+        var result = await productsService.CreateProducerAsync(request);
+        if (result.Status == ResultStatus.Created)
+            return CreatedAtAction(nameof(FindProducers), new { id = result.Value.Id }, result.Value);
+
+        return StatusCode(result.Status.ToHttpStatusCode(), result.ToErrorResponse());
     }
 
     [HttpGet("producers")]
@@ -63,15 +81,21 @@ public class ProductsController(IProductsService productsService) : ControllerBa
         [FromQuery] string query = "",
         [FromQuery] int limit = 10)
     {
-        var producers = await productsService.FindProducersAsync(query, limit);
-        return Ok(producers);
+        var result = await productsService.FindProducersAsync(query, limit);
+        if (result.IsSuccess)
+            return Ok(result.Value);
+
+        return StatusCode(result.Status.ToHttpStatusCode(), result.ToErrorResponse());
     }
 
     [HttpPost("grades")]
     public async Task<ActionResult<GradeDto>> CreateGrade([FromBody] CreateGradeRequest request)
     {
-        var grade = await productsService.CreateGradeAsync(request);
-        return CreatedAtAction(nameof(FindGrades), new { id = grade.Id }, grade);
+        var result = await productsService.CreateGradeAsync(request);
+        if (result.Status == ResultStatus.Created)
+            return CreatedAtAction(nameof(FindGrades), new { id = result.Value.Id }, result.Value);
+
+        return StatusCode(result.Status.ToHttpStatusCode(), result.ToErrorResponse());
     }
 
     [HttpGet("grades")]
@@ -79,7 +103,10 @@ public class ProductsController(IProductsService productsService) : ControllerBa
         [FromQuery] string query = "",
         [FromQuery] int limit = 10)
     {
-        var grades = await productsService.FindGradesAsync(query, limit);
-        return Ok(grades);
+        var result = await productsService.FindGradesAsync(query, limit);
+        if (result.IsSuccess)
+            return Ok(result.Value);
+
+        return StatusCode(result.Status.ToHttpStatusCode(), result.ToErrorResponse());
     }
 }

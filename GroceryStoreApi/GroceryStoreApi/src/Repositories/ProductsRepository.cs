@@ -1,3 +1,4 @@
+using Ardalis.Result;
 using GroceryStoreApi.Data;
 using GroceryStoreApi.Models;
 using Microsoft.EntityFrameworkCore;
@@ -6,7 +7,7 @@ namespace GroceryStoreApi.Repositories;
 
 public class ProductsRepository(ApplicationDbContext context) : IProductRepository
 {
-    public async Task<IEnumerable<Product>> FindProductsAsync(int? categoryId = null, int? producerId = null,
+    public async Task<Result<IEnumerable<Product>>> FindProductsAsync(int? categoryId = null, int? producerId = null,
         string query = "", int limit = 10)
     {
         var resultQuery = context.Products
@@ -21,83 +22,100 @@ public class ProductsRepository(ApplicationDbContext context) : IProductReposito
         if (producerId.HasValue)
             resultQuery = resultQuery.Where(p => p.ProducerId == producerId.Value);
 
-        return await FindByTitle(resultQuery, query)
+        var result = await FindByTitle(resultQuery, query)
             .Take(limit < 0 ? 0 : limit).ToListAsync();
+        return Result<IEnumerable<Product>>.Success(result);
     }
 
-    public async Task<Product?> GetByIdAsync(int id)
+    public async Task<Result<Product>> GetByIdAsync(int id)
     {
-        return await context.Products
+        var product = await context.Products
             .Include(p => p.Category)
             .Include(p => p.Producer)
             .Include(p => p.Grade)
             .FirstOrDefaultAsync(p => p.Id == id);
+        return product == null
+            ? Result<Product>.NotFound("Product was not found.")
+            : Result<Product>.Success(product);
     }
 
-    public async Task<Product> CreateAsync(Product product)
+    public async Task<Result<Product>> CreateAsync(Product product)
     {
         context.Products.Add(product);
         await context.SaveChangesAsync();
 
-        return await context.Products
+        var created = await context.Products
             .Include(p => p.Category)
             .Include(p => p.Producer)
             .Include(p => p.Grade)
             .FirstAsync(p => p.Id == product.Id);
+        return Result<Product>.Created(created);
     }
 
-    public async Task<IEnumerable<Category>> FindCategoriesAsync(string query = "", int limit = 10)
+    public async Task<Result<IEnumerable<Category>>> FindCategoriesAsync(string query = "", int limit = 10)
     {
-        return await FindByTitle(context.Categories, query)
+        var result = await FindByTitle(context.Categories, query)
             .Take(limit < 0 ? 0 : limit).ToListAsync();
+        return Result<IEnumerable<Category>>.Success(result);
     }
 
-    public async Task<Category?> GetCategoryByIdAsync(int id)
+    public async Task<Result<Category>> GetCategoryByIdAsync(int id)
     {
-        return await context.Categories.FindAsync(id);
+        var category = await context.Categories.FindAsync(id);
+        return category == null
+            ? Result<Category>.NotFound("Category was not found.")
+            : Result<Category>.Success(category);
     }
 
-    public async Task<Category> CreateCategoryAsync(Category category)
+    public async Task<Result<Category>> CreateCategoryAsync(Category category)
     {
         context.Categories.Add(category);
         await context.SaveChangesAsync();
-        return category;
+        return Result<Category>.Created(category);
     }
 
-    public async Task<IEnumerable<Producer>> FindProducersAsync(string query = "", int limit = 10)
+    public async Task<Result<IEnumerable<Producer>>> FindProducersAsync(string query = "", int limit = 10)
     {
-        return await FindByTitle(context.Producers, query)
+        var result = await FindByTitle(context.Producers, query)
             .Take(limit < 0 ? 0 : limit).ToListAsync();
+        return Result<IEnumerable<Producer>>.Success(result);
     }
 
-    public async Task<Producer?> GetProducerByIdAsync(int id)
+    public async Task<Result<Producer>> GetProducerByIdAsync(int id)
     {
-        return await context.Producers.FindAsync(id);
+        var producer = await context.Producers.FindAsync(id);
+        return producer == null
+            ? Result<Producer>.NotFound("Producer was not found.")
+            : Result<Producer>.Success(producer);
     }
 
-    public async Task<Producer> CreateProducerAsync(Producer producer)
+    public async Task<Result<Producer>> CreateProducerAsync(Producer producer)
     {
         context.Producers.Add(producer);
         await context.SaveChangesAsync();
-        return producer;
+        return Result<Producer>.Created(producer);
     }
 
-    public async Task<IEnumerable<Grade>> FindGradesAsync(string query = "", int limit = 10)
+    public async Task<Result<IEnumerable<Grade>>> FindGradesAsync(string query = "", int limit = 10)
     {
-        return await FindByTitle(context.Grades, query)
+        var result = await FindByTitle(context.Grades, query)
             .Take(limit < 0 ? 0 : limit).ToListAsync();
+        return Result<IEnumerable<Grade>>.Success(result);
     }
 
-    public async Task<Grade?> GetGradeByIdAsync(int id)
+    public async Task<Result<Grade>> GetGradeByIdAsync(int id)
     {
-        return await context.Grades.FindAsync(id);
+        var grade = await context.Grades.FindAsync(id);
+        return grade == null
+            ? Result<Grade>.NotFound("Grade was not found.")
+            : Result<Grade>.Success(grade);
     }
 
-    public async Task<Grade> CreateGradeAsync(Grade grade)
+    public async Task<Result<Grade>> CreateGradeAsync(Grade grade)
     {
         context.Grades.Add(grade);
         await context.SaveChangesAsync();
-        return grade;
+        return Result<Grade>.Created(grade);
     }
 
     private IQueryable<T> FindByTitle<T>(IQueryable<T> resultQuery, string query) where T : IHaveTitle

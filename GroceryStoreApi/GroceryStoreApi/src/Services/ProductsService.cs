@@ -1,25 +1,32 @@
+using Ardalis.Result;
 using GroceryStoreApi.DTOs;
 using GroceryStoreApi.Models;
 using GroceryStoreApi.Repositories;
+using GroceryStoreApi.Utils;
 
 namespace GroceryStoreApi.Services;
 
 public class ProductsService(IProductRepository repository) : IProductsService
 {
-    public async Task<IEnumerable<ProductDto>> FindProductsAsync(int? categoryId = null, int? producerId = null,
+    public async Task<Result<IEnumerable<ProductDto>>> FindProductsAsync(int? categoryId = null, int? producerId = null,
         string? query = "", int limit = 10)
     {
-        var products = await repository.FindProductsAsync(categoryId, producerId, query, limit);
-        return products.Select(MapToDto);
+        var result = await repository.FindProductsAsync(categoryId, producerId, query ?? "", limit);
+        if (!result.IsSuccess)
+            return result.MapFailure<IEnumerable<Product>, IEnumerable<ProductDto>>();
+
+        return Result<IEnumerable<ProductDto>>.Success(result.Value.Select(MapToDto));
     }
 
-    public async Task<ProductDto?> GetByIdAsync(int id)
+    public async Task<Result<ProductDto>> GetByIdAsync(int id)
     {
-        var product = await repository.GetByIdAsync(id);
-        return product == null ? null : MapToDto(product);
+        var result = await repository.GetByIdAsync(id);
+        return result.IsSuccess
+            ? Result<ProductDto>.Success(MapToDto(result.Value))
+            : result.MapFailure<Product, ProductDto>();
     }
 
-    public async Task<ProductDto> CreateAsync(CreateProductRequest request)
+    public async Task<Result<ProductDto>> CreateAsync(CreateProductRequest request)
     {
         var product = new Product
         {
@@ -32,47 +39,64 @@ public class ProductsService(IProductRepository repository) : IProductsService
             GradeId = request.GradeId
         };
 
-        var createdProduct = await repository.CreateAsync(product);
-        return MapToDto(createdProduct);
+        var result = await repository.CreateAsync(product);
+        return result.Status == ResultStatus.Created
+            ? Result<ProductDto>.Created(MapToDto(result.Value), result.Location ?? string.Empty)
+            : result.MapFailure<Product, ProductDto>();
     }
 
-    public async Task<IEnumerable<CategoryDto>> FindCategoriesAsync(string query = "", int limit = 10)
+    public async Task<Result<IEnumerable<CategoryDto>>> FindCategoriesAsync(string query = "", int limit = 10)
     {
-        var categories = await repository.FindCategoriesAsync(query, limit);
-        return categories.Select(c => new CategoryDto(c.Id, c.Title));
+        var result = await repository.FindCategoriesAsync(query, limit);
+        if (!result.IsSuccess)
+            return result.MapFailure<IEnumerable<Category>, IEnumerable<CategoryDto>>();
+
+        return Result<IEnumerable<CategoryDto>>.Success(result.Value.Select(c => new CategoryDto(c.Id, c.Title)));
     }
 
-    public async Task<CategoryDto> CreateCategoryAsync(CreateCategoryRequest request)
+    public async Task<Result<CategoryDto>> CreateCategoryAsync(CreateCategoryRequest request)
     {
         var category = new Category { Title = request.Title };
-        var createdCategory = await repository.CreateCategoryAsync(category);
-        return new CategoryDto(createdCategory.Id, createdCategory.Title);
+        var result = await repository.CreateCategoryAsync(category);
+        return result.Status == ResultStatus.Created
+            ? Result<CategoryDto>.Created(new CategoryDto(result.Value.Id, result.Value.Title), result.Location ?? string.Empty)
+            : result.MapFailure<Category, CategoryDto>();
     }
 
-    public async Task<IEnumerable<ProducerDto>> FindProducersAsync(string query = "", int limit = 10)
+    public async Task<Result<IEnumerable<ProducerDto>>> FindProducersAsync(string query = "", int limit = 10)
     {
-        var producers = await repository.FindProducersAsync(query, limit);
-        return producers.Select(p => new ProducerDto(p.Id, p.Title));
+        var result = await repository.FindProducersAsync(query, limit);
+        if (!result.IsSuccess)
+            return result.MapFailure<IEnumerable<Producer>, IEnumerable<ProducerDto>>();
+
+        return Result<IEnumerable<ProducerDto>>.Success(result.Value.Select(p => new ProducerDto(p.Id, p.Title)));
     }
 
-    public async Task<ProducerDto> CreateProducerAsync(CreateProducerRequest request)
+    public async Task<Result<ProducerDto>> CreateProducerAsync(CreateProducerRequest request)
     {
         var producer = new Producer { Title = request.Title };
-        var createdProducer = await repository.CreateProducerAsync(producer);
-        return new ProducerDto(createdProducer.Id, createdProducer.Title);
+        var result = await repository.CreateProducerAsync(producer);
+        return result.Status == ResultStatus.Created
+            ? Result<ProducerDto>.Created(new ProducerDto(result.Value.Id, result.Value.Title), result.Location ?? string.Empty)
+            : result.MapFailure<Producer, ProducerDto>();
     }
 
-    public async Task<IEnumerable<GradeDto>> FindGradesAsync(string query = "", int limit = 10)
+    public async Task<Result<IEnumerable<GradeDto>>> FindGradesAsync(string query = "", int limit = 10)
     {
-        var grades = await repository.FindGradesAsync(query, limit);
-        return grades.Select(g => new GradeDto(g.Id, g.Title));
+        var result = await repository.FindGradesAsync(query, limit);
+        if (!result.IsSuccess)
+            return result.MapFailure<IEnumerable<Grade>, IEnumerable<GradeDto>>();
+
+        return Result<IEnumerable<GradeDto>>.Success(result.Value.Select(g => new GradeDto(g.Id, g.Title)));
     }
 
-    public async Task<GradeDto> CreateGradeAsync(CreateGradeRequest request)
+    public async Task<Result<GradeDto>> CreateGradeAsync(CreateGradeRequest request)
     {
         var grade = new Grade { Title = request.Title };
-        var createdGrade = await repository.CreateGradeAsync(grade);
-        return new GradeDto(createdGrade.Id, createdGrade.Title);
+        var result = await repository.CreateGradeAsync(grade);
+        return result.Status == ResultStatus.Created
+            ? Result<GradeDto>.Created(new GradeDto(result.Value.Id, result.Value.Title), result.Location ?? string.Empty)
+            : result.MapFailure<Grade, GradeDto>();
     }
 
     private static ProductDto MapToDto(Product product)

@@ -17,7 +17,7 @@ public class OperationsController(IOperationsService operationsService) : Contro
         if (result.IsSuccess)
             return Created(nameof(GetStatistics), result.Value);
 
-        return StatusCode(result.Status.ToHttpStatusCode(), new { errors = result.Errors });
+        return StatusCode(result.Status.ToHttpStatusCode(), result.ToErrorResponse());
     }
 
     [HttpPost("daily/loss")]
@@ -27,7 +27,7 @@ public class OperationsController(IOperationsService operationsService) : Contro
         if (result.IsSuccess)
             return Created(nameof(GetStatistics), result.Value);
 
-        return StatusCode(result.Status.ToHttpStatusCode(), new { errors = result.Errors });
+        return StatusCode(result.Status.ToHttpStatusCode(), result.ToErrorResponse());
     }
 
     [HttpPost("daily/receipts")]
@@ -38,7 +38,7 @@ public class OperationsController(IOperationsService operationsService) : Contro
         if (result.IsSuccess)
             return Created(nameof(GetStatistics), result.Value);
 
-        return StatusCode(result.Status.ToHttpStatusCode(), new { errors = result.Errors });
+        return StatusCode(result.Status.ToHttpStatusCode(), result.ToErrorResponse());
     }
 
     [HttpGet("statistics")]
@@ -57,7 +57,7 @@ public class OperationsController(IOperationsService operationsService) : Contro
         if (result.IsSuccess)
             return Ok(result.Value);
 
-        return StatusCode(result.Status.ToHttpStatusCode(), new { errors = result.Errors });
+        return StatusCode(result.Status.ToHttpStatusCode(), result.ToErrorResponse());
     }
     
     [HttpGet("statistics/top-products")]
@@ -77,6 +77,6 @@ public class OperationsController(IOperationsService operationsService) : Contro
         if (result.IsSuccess)
             return Ok(result.Value);
 
-        return StatusCode(result.Status.ToHttpStatusCode(), new { errors = result.Errors });
+        return StatusCode(result.Status.ToHttpStatusCode(), result.ToErrorResponse());
     }
 }

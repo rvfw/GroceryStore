@@ -1,19 +1,20 @@
+using Ardalis.Result;
 using GroceryStoreApi.Models;
 
 namespace GroceryStoreApi.Repositories;
 
 public interface IStoresRepository
 {
-    Task<IEnumerable<Store>> GetAllAsync();
-    Task<Store?> GetByIdAsync(int id);
-    Task<Store> CreateAsync(Store store);
-    Task<Store?> UpdateAsync(int id, Store store);
+    Task<Result<IEnumerable<Store>>> GetAllAsync();
+    Task<Result<Store>> GetByIdAsync(int id);
+    Task<Result<Store>> CreateAsync(Store store);
+    Task<Result<Store>> UpdateAsync(int id, Store store);
     
-    Task<Group> AddGroupToStoreAsync(Group group);
-    Task<IEnumerable<Group>> GetGroupsByStoreIdAsync(int storeId);
+    Task<Result<Group>> AddGroupToStoreAsync(Group group);
+    Task<Result<IEnumerable<Group>>> GetGroupsByStoreIdAsync(int storeId);
     
-    Task<StockItem> CreateStockItemAsync(StockItem stockItem);
-    Task<IEnumerable<StockItem>> GetStockItemsAsync(int storeId);
-    Task<StockItem?> GetStockItemByIdAsync(int storeId, int productId);
-    Task<StockItem?> UpdateStockItemAsync(int storeId, int productId, StockItem stockItem);
+    Task<Result<StockItem>> CreateStockItemAsync(StockItem stockItem);
+    Task<Result<IEnumerable<StockItem>>> GetStockItemsAsync(int storeId);
+    Task<Result<StockItem>> GetStockItemByIdAsync(int storeId, int productId);
+    Task<Result<StockItem>> UpdateStockItemAsync(int storeId, int productId, StockItem stockItem);
 }

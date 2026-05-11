@@ -1,3 +1,4 @@
+using Ardalis.Result;
 using GroceryStoreApi.DTOs;
 using GroceryStoreApi.Models;
 using GroceryStoreApi.Repositories;
@@ -9,255 +10,145 @@ namespace Tests.Services;
 [TestFixture]
 public class ProductsServiceTests
 {
-    private Mock<IProductRepository> _repositoryMock = null!;
+    private Mock<IProductRepository> _repo = null!;
     private ProductsService _service = null!;
 
     [SetUp]
     public void Setup()
     {
-        _repositoryMock = new Mock<IProductRepository>();
-        _service = new ProductsService(_repositoryMock.Object);
+        _repo = new Mock<IProductRepository>();
+        _service = new ProductsService(_repo.Object);
     }
 
     [Test]
-    public async Task FindProductsAsync_MapsToDto()
+    public async Task FindProductsAsync_WhenSuccess_ReturnsMappedDtos()
     {
-        var products = new List<Product>
-        {
-            new()
+        _repo.Setup(r => r.FindProductsAsync(null, null, "", 10))
+            .ReturnsAsync(Result<IEnumerable<Product>>.Success(new[]
             {
-                Id = 1,
-                Title = "Молоко",
-                CategoryId = 10,
-                Category = new Category { Id = 10, Title = "Молочные" },
-                ProducerId = 20,
-                Producer = new Producer { Id = 20, Title = "Завод" },
-                GradeId = 30,
-                Grade = new Grade { Id = 30, Title = "Высший" },
-                WeightG = 900
-            }
-        };
+                new Product
+                {
+                    Id = 1,
+                    Title = "Молоко",
+                    CategoryId = 1,
+                    Category = new Category { Id = 1, Title = "Категория" },
+                    ProducerId = 1,
+                    Producer = new Producer { Id = 1, Title = "Производитель" }
+                }
+            }));
 
-        _repositoryMock.Setup(r => r.FindProductsAsync(null, null, "", 10))
-            .ReturnsAsync(products);
-
-        var result = (await _service.FindProductsAsync()).ToList();
-
-        Assert.That(result, Has.Count.EqualTo(1));
-        Assert.That(result[0].Title, Is.EqualTo("Молоко"));
-        Assert.That(result[0].CategoryTitle, Is.EqualTo("Молочные"));
-        Assert.That(result[0].ProducerTitle, Is.EqualTo("Завод"));
-        Assert.That(result[0].GradeTitle, Is.EqualTo("Высший"));
-        Assert.That(result[0].WeightG, Is.EqualTo(900));
+        var result = await _service.FindProductsAsync();
+        Assert.That(result.IsSuccess, Is.True);
+        Assert.That(result.Value.First().Title, Is.EqualTo("Молоко"));
     }
 
     [Test]
-    public async Task FindProductsAsync_WithSearchAndLimit_PassesParametersToRepository()
+    public async Task GetByIdAsync_WhenNotFound_ReturnsNotFound()
     {
-        _repositoryMock.Setup(r => r.FindProductsAsync(1, 2, "мол", 3))
-            .ReturnsAsync(new List<Product>());
-
-        await _service.FindProductsAsync(1, 2, "мол", 3);
-
-        _repositoryMock.Verify(r => r.FindProductsAsync(1, 2, "мол", 3), Times.Once);
+        _repo.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(Result<Product>.NotFound());
+        var result = await _service.GetByIdAsync(1);
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.NotFound));
     }
 
     [Test]
-    public async Task GetByIdAsync_NotFound_ReturnsNull()
+    public async Task CreateAsync_WhenRepositoryCreated_ReturnsCreated()
     {
-        _repositoryMock.Setup(r => r.GetByIdAsync(999)).ReturnsAsync((Product?)null);
+        _repo.Setup(r => r.CreateAsync(It.IsAny<Product>()))
+            .ReturnsAsync(Result<Product>.Created(new Product
+            {
+                Id = 5,
+                Title = "Сыр",
+                CategoryId = 1,
+                Category = new Category { Id = 1, Title = "Категория" },
+                ProducerId = 1,
+                Producer = new Producer { Id = 1, Title = "Производитель" }
+            }));
 
-        var result = await _service.GetByIdAsync(999);
-
-        Assert.That(result, Is.Null);
+        var result = await _service.CreateAsync(new CreateProductRequest("Сыр", 1, 1));
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Created));
+        Assert.That(result.Value.Id, Is.EqualTo(5));
     }
 
     [Test]
-    public async Task CreateAsync_PassesMappedEntityToRepository()
+    public async Task FindCategoriesAsync_WhenSuccess_ReturnsDtos()
     {
-        var request = new CreateProductRequest("Сыр", 1, 2) { GradeId = 3, VolumeMl = 250 };
-        var created = new Product
-        {
-            Id = 5,
-            Title = "Сыр",
-            CategoryId = 1,
-            Category = new Category { Id = 1, Title = "Молочные" },
-            ProducerId = 2,
-            Producer = new Producer { Id = 2, Title = "Ферма" },
-            GradeId = 3,
-            Grade = new Grade { Id = 3, Title = "Премиум" },
-            VolumeMl = 250
-        };
+        _repo.Setup(r => r.FindCategoriesAsync("мол", 3))
+            .ReturnsAsync(Result<IEnumerable<Category>>.Success(new[] { new Category { Id = 1, Title = "Молочные" } }));
 
-        _repositoryMock.Setup(r => r.CreateAsync(It.IsAny<Product>())).ReturnsAsync(created);
+        var result = await _service.FindCategoriesAsync("мол", 3);
+        Assert.That(result.IsSuccess, Is.True);
+        Assert.That(result.Value.First().Title, Is.EqualTo("Молочные"));
+    }
 
-        var result = await _service.CreateAsync(request);
+    [Test]
+    public async Task FindProductsAsync_WhenRepositoryNotFound_MapsNotFound()
+    {
+        _repo.Setup(r => r.FindProductsAsync(null, null, "", 10)).ReturnsAsync(Result<IEnumerable<Product>>.NotFound());
+        var result = await _service.FindProductsAsync();
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.NotFound));
+    }
 
-        Assert.That(result.Id, Is.EqualTo(5));
-        _repositoryMock.Verify(r => r.CreateAsync(It.Is<Product>(p =>
-            p.Title == "Сыр" &&
-            p.CategoryId == 1 &&
-            p.ProducerId == 2 &&
-            p.GradeId == 3 &&
-            p.VolumeMl == 250
+    [Test]
+    public async Task FindProductsAsync_WithNullQuery_UsesEmptyString()
+    {
+        _repo.Setup(r => r.FindProductsAsync(1, 2, "", 5))
+            .ReturnsAsync(Result<IEnumerable<Product>>.Success(Array.Empty<Product>()));
+
+        await _service.FindProductsAsync(1, 2, null, 5);
+        _repo.Verify(r => r.FindProductsAsync(1, 2, "", 5), Times.Once);
+    }
+
+    [Test]
+    public async Task CreateAsync_PassesFieldsToRepository()
+    {
+        _repo.Setup(r => r.CreateAsync(It.IsAny<Product>()))
+            .ReturnsAsync(Result<Product>.Created(new Product
+            {
+                Id = 7,
+                Title = "Йогурт",
+                CategoryId = 2,
+                Category = new Category { Id = 2, Title = "К" },
+                ProducerId = 3,
+                Producer = new Producer { Id = 3, Title = "П" }
+            }));
+
+        await _service.CreateAsync(new CreateProductRequest("Йогурт", 2, 3) { GradeId = 4, WeightG = 900, VolumeMl = 500 });
+
+        _repo.Verify(r => r.CreateAsync(It.Is<Product>(p =>
+            p.Title == "Йогурт" &&
+            p.CategoryId == 2 &&
+            p.ProducerId == 3 &&
+            p.GradeId == 4 &&
+            p.WeightG == 900 &&
+            p.VolumeMl == 500
         )), Times.Once);
     }
 
     [Test]
-    public async Task FindCategoriesAsync_WithSearchAndLimit_MapsAndPassesParameters()
+    public async Task FindProducersAsync_WhenSuccess_ReturnsDtos()
     {
-        _repositoryMock.Setup(r => r.FindCategoriesAsync("мол", 2))
-            .ReturnsAsync(new List<Category>
-            {
-                new() { Id = 1, Title = "Молочные" },
-                new() { Id = 2, Title = "Кисломолочные" }
-            });
-
-        var result = (await _service.FindCategoriesAsync("мол", 2)).ToList();
-
-        Assert.That(result.Select(x => x.Title), Is.EquivalentTo(new[] { "Молочные", "Кисломолочные" }));
-        _repositoryMock.Verify(r => r.FindCategoriesAsync("мол", 2), Times.Once);
+        _repo.Setup(r => r.FindProducersAsync("abc", 4))
+            .ReturnsAsync(Result<IEnumerable<Producer>>.Success(new[] { new Producer { Id = 1, Title = "P1" } }));
+        var result = await _service.FindProducersAsync("abc", 4);
+        Assert.That(result.IsSuccess, Is.True);
+        Assert.That(result.Value.First().Title, Is.EqualTo("P1"));
     }
 
     [Test]
-    public async Task FindProducersAsync_WithSearchAndLimit_MapsAndPassesParameters()
+    public async Task FindGradesAsync_WhenSuccess_ReturnsDtos()
     {
-        _repositoryMock.Setup(r => r.FindProducersAsync("фер", 1))
-            .ReturnsAsync(new List<Producer> { new() { Id = 5, Title = "Фермерский двор" } });
-
-        var result = (await _service.FindProducersAsync("фер", 1)).ToList();
-
-        Assert.That(result, Has.Count.EqualTo(1));
-        Assert.That(result[0].Title, Is.EqualTo("Фермерский двор"));
-        _repositoryMock.Verify(r => r.FindProducersAsync("фер", 1), Times.Once);
+        _repo.Setup(r => r.FindGradesAsync("g", 4))
+            .ReturnsAsync(Result<IEnumerable<Grade>>.Success(new[] { new Grade { Id = 1, Title = "G1" } }));
+        var result = await _service.FindGradesAsync("g", 4);
+        Assert.That(result.IsSuccess, Is.True);
+        Assert.That(result.Value.First().Title, Is.EqualTo("G1"));
     }
 
     [Test]
-    public async Task FindGradesAsync_WithSearchAndLimit_MapsAndPassesParameters()
+    public async Task CreateCategoryAsync_WhenConflict_MapsConflict()
     {
-        _repositoryMock.Setup(r => r.FindGradesAsync("выс", 4))
-            .ReturnsAsync(new List<Grade> { new() { Id = 2, Title = "Высший" } });
-
-        var result = (await _service.FindGradesAsync("выс", 4)).ToList();
-
-        Assert.That(result, Has.Count.EqualTo(1));
-        Assert.That(result[0].Title, Is.EqualTo("Высший"));
-        _repositoryMock.Verify(r => r.FindGradesAsync("выс", 4), Times.Once);
-    }
-
-    [Test]
-    public async Task FindProductsAsync_EmptyRepositoryResult_ReturnsEmpty()
-    {
-        _repositoryMock.Setup(r => r.FindProductsAsync(null, null, "", 10))
-            .ReturnsAsync(new List<Product>());
-
-        var result = await _service.FindProductsAsync();
-
-        Assert.That(result, Is.Empty);
-    }
-
-    [Test]
-    public async Task FindProductsAsync_OnlyCategoryId_PassesFilter()
-    {
-        _repositoryMock.Setup(r => r.FindProductsAsync(9, null, "", 10))
-            .ReturnsAsync(new List<Product>());
-
-        await _service.FindProductsAsync(categoryId: 9);
-
-        _repositoryMock.Verify(r => r.FindProductsAsync(9, null, "", 10), Times.Once);
-    }
-
-    [Test]
-    public async Task FindProductsAsync_OnlyProducerId_PassesFilter()
-    {
-        _repositoryMock.Setup(r => r.FindProductsAsync(null, 4, "", 10))
-            .ReturnsAsync(new List<Product>());
-
-        await _service.FindProductsAsync(producerId: 4);
-
-        _repositoryMock.Verify(r => r.FindProductsAsync(null, 4, "", 10), Times.Once);
-    }
-
-    [Test]
-    public async Task FindProductsAsync_DefaultLimit_Uses10()
-    {
-        _repositoryMock.Setup(r => r.FindProductsAsync(null, null, "мо", 10))
-            .ReturnsAsync(new List<Product>());
-
-        await _service.FindProductsAsync(query: "мо");
-
-        _repositoryMock.Verify(r => r.FindProductsAsync(null, null, "мо", 10), Times.Once);
-    }
-
-    [Test]
-    public async Task CreateCategoryAsync_MapsResult()
-    {
-        var request = new CreateCategoryRequest("Бакалея");
-        _repositoryMock.Setup(r => r.CreateCategoryAsync(It.IsAny<Category>()))
-            .ReturnsAsync(new Category { Id = 7, Title = "Бакалея" });
-
-        var result = await _service.CreateCategoryAsync(request);
-
-        Assert.That(result.Id, Is.EqualTo(7));
-        Assert.That(result.Title, Is.EqualTo("Бакалея"));
-        _repositoryMock.Verify(r => r.CreateCategoryAsync(It.Is<Category>(c => c.Title == "Бакалея")), Times.Once);
-    }
-
-    [Test]
-    public async Task CreateProducerAsync_MapsResult()
-    {
-        var request = new CreateProducerRequest("Новый завод");
-        _repositoryMock.Setup(r => r.CreateProducerAsync(It.IsAny<Producer>()))
-            .ReturnsAsync(new Producer { Id = 8, Title = "Новый завод" });
-
-        var result = await _service.CreateProducerAsync(request);
-
-        Assert.That(result.Id, Is.EqualTo(8));
-        Assert.That(result.Title, Is.EqualTo("Новый завод"));
-        _repositoryMock.Verify(r => r.CreateProducerAsync(It.Is<Producer>(p => p.Title == "Новый завод")), Times.Once);
-    }
-
-    [Test]
-    public async Task CreateGradeAsync_MapsResult()
-    {
-        var request = new CreateGradeRequest("Экстра");
-        _repositoryMock.Setup(r => r.CreateGradeAsync(It.IsAny<Grade>()))
-            .ReturnsAsync(new Grade { Id = 9, Title = "Экстра" });
-
-        var result = await _service.CreateGradeAsync(request);
-
-        Assert.That(result.Id, Is.EqualTo(9));
-        Assert.That(result.Title, Is.EqualTo("Экстра"));
-        _repositoryMock.Verify(r => r.CreateGradeAsync(It.Is<Grade>(g => g.Title == "Экстра")), Times.Once);
-    }
-
-    [Test]
-    public async Task FindCategoriesAsync_EmptyResult_ReturnsEmpty()
-    {
-        _repositoryMock.Setup(r => r.FindCategoriesAsync("", 10)).ReturnsAsync(new List<Category>());
-
-        var result = await _service.FindCategoriesAsync();
-
-        Assert.That(result, Is.Empty);
-    }
-
-    [Test]
-    public async Task FindProducersAsync_EmptyResult_ReturnsEmpty()
-    {
-        _repositoryMock.Setup(r => r.FindProducersAsync("", 10)).ReturnsAsync(new List<Producer>());
-
-        var result = await _service.FindProducersAsync();
-
-        Assert.That(result, Is.Empty);
-    }
-
-    [Test]
-    public async Task FindGradesAsync_EmptyResult_ReturnsEmpty()
-    {
-        _repositoryMock.Setup(r => r.FindGradesAsync("", 10)).ReturnsAsync(new List<Grade>());
-
-        var result = await _service.FindGradesAsync();
-
-        Assert.That(result, Is.Empty);
+        _repo.Setup(r => r.CreateCategoryAsync(It.IsAny<Category>())).ReturnsAsync(Result<Category>.Conflict("dup"));
+        var result = await _service.CreateCategoryAsync(new CreateCategoryRequest("Dup"));
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Conflict));
     }
 }

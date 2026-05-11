@@ -1,3 +1,4 @@
+using Ardalis.Result;
 using GroceryStoreApi.Data;
 using GroceryStoreApi.Models;
 using Microsoft.EntityFrameworkCore;
@@ -6,31 +7,35 @@ namespace GroceryStoreApi.Repositories;
 
 public class StoresRepository(ApplicationDbContext context) : IStoresRepository
 {
-    public async Task<IEnumerable<Store>> GetAllAsync()
+    public async Task<Result<IEnumerable<Store>>> GetAllAsync()
     {
-        return await context.Stores
+        var stores = await context.Stores
             .OrderBy(s => s.Id)
             .ToListAsync();
+        return Result<IEnumerable<Store>>.Success(stores);
     }
 
-    public async Task<Store?> GetByIdAsync(int id)
+    public async Task<Result<Store>> GetByIdAsync(int id)
     {
-        return await context.Stores
+        var store = await context.Stores
             .FirstOrDefaultAsync(s => s.Id == id);
+        return store == null
+            ? Result<Store>.NotFound("Store was not found.")
+            : Result<Store>.Success(store);
     }
 
-    public async Task<Store> CreateAsync(Store store)
+    public async Task<Result<Store>> CreateAsync(Store store)
     {
         context.Stores.Add(store);
         await context.SaveChangesAsync();
-        return store;
+        return Result<Store>.Created(store);
     }
 
-    public async Task<Store?> UpdateAsync(int id, Store store)
+    public async Task<Result<Store>> UpdateAsync(int id, Store store)
     {
         var existingStore = await context.Stores.FindAsync(id);
         if (existingStore == null)
-            return null;
+            return Result<Store>.NotFound("Store was not found.");
 
         existingStore.Title = store.Title;
         existingStore.Address = store.Address;
@@ -38,38 +43,61 @@ public class StoresRepository(ApplicationDbContext context) : IStoresRepository
         existingStore.Phone = store.Phone;
 
         await context.SaveChangesAsync();
-        return existingStore;
+        return Result<Store>.Success(existingStore);
     }
 
-    public async Task<Group> AddGroupToStoreAsync(Group group)
+    public async Task<Result<Group>> AddGroupToStoreAsync(Group group)
     {
+        var storeExists = await context.Stores.AnyAsync(s => s.Id == group.StoreId);
+        if (!storeExists)
+            return Result<Group>.NotFound("Store was not found.");
+
+        var duplicateExists = await context.Groups.AnyAsync(g => g.StoreId == group.StoreId && g.Title == group.Title);
+        if (duplicateExists)
+            return Result<Group>.Conflict("Group with this title already exists in this store.");
+
         context.Groups.Add(group);
         await context.SaveChangesAsync();
-        return group;
+        return Result<Group>.Created(group);
     }
 
-    public async Task<IEnumerable<Group>> GetGroupsByStoreIdAsync(int storeId)
+    public async Task<Result<IEnumerable<Group>>> GetGroupsByStoreIdAsync(int storeId)
     {
-        return await context.Groups.Where(g => g.StoreId == storeId).ToListAsync();
+        var groups = await context.Groups.Where(g => g.StoreId == storeId).ToListAsync();
+        return Result<IEnumerable<Group>>.Success(groups);
     }
 
-    public async Task<StockItem> CreateStockItemAsync(StockItem stockItem)
+    public async Task<Result<StockItem>> CreateStockItemAsync(StockItem stockItem)
     {
+        var storeExists = await context.Stores.AnyAsync(s => s.Id == stockItem.StoreId);
+        if (!storeExists)
+            return Result<StockItem>.NotFound("Store was not found.");
+
+        var productExists = await context.Products.AnyAsync(p => p.Id == stockItem.ProductId);
+        if (!productExists)
+            return Result<StockItem>.NotFound("Product was not found.");
+
+        var exists = await context.StockItems
+            .AnyAsync(si => si.StoreId == stockItem.StoreId && si.ProductId == stockItem.ProductId);
+        if (exists)
+            return Result<StockItem>.Conflict("Stock item already exists for this store and product.");
+
         context.StockItems.Add(stockItem);
         await context.SaveChangesAsync();
 
-        return await context.StockItems
+        var created = await context.StockItems
             .Include(si => si.Product)
                 .ThenInclude(p => p.Category)
             .Include(si => si.Product)
                 .ThenInclude(p => p.Producer)
             .Include(si => si.Group)
             .FirstAsync(si => si.Id == stockItem.Id);
+        return Result<StockItem>.Created(created);
     }
 
-    public async Task<IEnumerable<StockItem>> GetStockItemsAsync(int storeId)
+    public async Task<Result<IEnumerable<StockItem>>> GetStockItemsAsync(int storeId)
     {
-        return await context.StockItems
+        var items = await context.StockItems
             .Include(si => si.Product)
                 .ThenInclude(p => p.Category)
             .Include(si => si.Product)
@@ -77,31 +105,35 @@ public class StoresRepository(ApplicationDbContext context) : IStoresRepository
             .Include(si => si.Group)
             .Where(si => si.StoreId == storeId)
             .ToListAsync();
+        return Result<IEnumerable<StockItem>>.Success(items);
     }
 
-    public async Task<StockItem?> GetStockItemByIdAsync(int storeId, int productId)
+    public async Task<Result<StockItem>> GetStockItemByIdAsync(int storeId, int productId)
     {
-        return await context.StockItems
+        var item = await context.StockItems
             .Include(si => si.Product)
                 .ThenInclude(p => p.Category)
             .Include(si => si.Product)
                 .ThenInclude(p => p.Producer)
             .Include(si => si.Group)
             .FirstOrDefaultAsync(si => si.StoreId == storeId && si.ProductId == productId);
+        return item == null
+            ? Result<StockItem>.NotFound("Stock item was not found.")
+            : Result<StockItem>.Success(item);
     }
 
-    public async Task<StockItem?> UpdateStockItemAsync(int storeId, int productId, StockItem stockItem)
+    public async Task<Result<StockItem>> UpdateStockItemAsync(int storeId, int productId, StockItem stockItem)
     {
         var existingItem = await context.StockItems
             .FirstOrDefaultAsync(si => si.StoreId == storeId && si.ProductId == productId);
 
         if (existingItem == null)
-            return null;
+            return Result<StockItem>.NotFound("Stock item was not found.");
 
         existingItem.Cost = stockItem.Cost;
         existingItem.GroupId = stockItem.GroupId;
 
         await context.SaveChangesAsync();
-        return existingItem;
+        return Result<StockItem>.Success(existingItem);
     }
 }

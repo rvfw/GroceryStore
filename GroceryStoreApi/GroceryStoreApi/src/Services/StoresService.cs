@@ -1,18 +1,23 @@
+using Ardalis.Result;
 using GroceryStoreApi.DTOs;
 using GroceryStoreApi.Models;
 using GroceryStoreApi.Repositories;
+using GroceryStoreApi.Utils;
 
 namespace GroceryStoreApi.Services;
 
 public class StoresService(IStoresRepository repository) : IStoresService
 {
-    public async Task<IEnumerable<StoreDto>> GetAllAsync()
+    public async Task<Result<IEnumerable<StoreDto>>> GetAllAsync()
     {
-        var stores = await repository.GetAllAsync();
-        return stores.Select(s => new StoreDto(s));
+        var result = await repository.GetAllAsync();
+        if (!result.IsSuccess)
+            return result.MapFailure<IEnumerable<Store>, IEnumerable<StoreDto>>();
+
+        return Result<IEnumerable<StoreDto>>.Success(result.Value.Select(s => new StoreDto(s)));
     }
 
-    public async Task<StoreDto> CreateAsync(CreateStoreRequest request)
+    public async Task<Result<StoreDto>> CreateAsync(CreateStoreRequest request)
     {
         var store = new Store
         {
@@ -22,24 +27,27 @@ public class StoresService(IStoresRepository repository) : IStoresService
             Phone = request.Phone
         };
 
-        var createdStore = await repository.CreateAsync(store);
-        return new StoreDto(createdStore);
+        var result = await repository.CreateAsync(store);
+        return result.Status == ResultStatus.Created
+            ? Result<StoreDto>.Created(new StoreDto(result.Value), result.Location ?? string.Empty)
+            : result.MapFailure<Store, StoreDto>();
     }
 
-    public async Task<StoreDto?> GetByIdAsync(int id)
+    public async Task<Result<StoreDto>> GetByIdAsync(int id)
     {
-        var store = await repository.GetByIdAsync(id);
-        if (store == null)
-            return null;
-
-        return new StoreDto(store);
+        var result = await repository.GetByIdAsync(id);
+        return result.IsSuccess
+            ? Result<StoreDto>.Success(new StoreDto(result.Value))
+            : result.MapFailure<Store, StoreDto>();
     }
 
-    public async Task<StoreDto?> UpdateAsync(int id, UpdateStoreRequest request)
+    public async Task<Result<StoreDto>> UpdateAsync(int id, UpdateStoreRequest request)
     {
-        var existingStore = await repository.GetByIdAsync(id);
-        if (existingStore == null)
-            return null;
+        var existingStoreResult = await repository.GetByIdAsync(id);
+        if (!existingStoreResult.IsSuccess)
+            return existingStoreResult.MapFailure<Store, StoreDto>();
+
+        var existingStore = existingStoreResult.Value;
 
         var store = new Store
         {
@@ -49,50 +57,63 @@ public class StoresService(IStoresRepository repository) : IStoresService
             Phone = request.Phone ?? existingStore.Phone
         };
 
-        var updatedStore = await repository.UpdateAsync(id, store);
-        if (updatedStore == null)
-            return null;
-
-        return new StoreDto(updatedStore);
+        var result = await repository.UpdateAsync(id, store);
+        return result.IsSuccess
+            ? Result<StoreDto>.Success(new StoreDto(result.Value))
+            : result.MapFailure<Store, StoreDto>();
     }
 
-    public async Task<GroupDto> AddGroupAsync(int storeId, CreateGroupRequest request)
+    public async Task<Result<GroupDto>> AddGroupAsync(int storeId, CreateGroupRequest request)
     {
         var group = new Group(storeId, request.Title);
-        var createdGroup = await repository.AddGroupToStoreAsync(group);
-        return new GroupDto(createdGroup);
+        var result = await repository.AddGroupToStoreAsync(group);
+        return result.Status == ResultStatus.Created
+            ? Result<GroupDto>.Created(new GroupDto(result.Value), result.Location ?? string.Empty)
+            : result.MapFailure<Group, GroupDto>();
     }
 
-    public async Task<IEnumerable<GroupDto>> GetGroupsAsync(int storeId)
+    public async Task<Result<IEnumerable<GroupDto>>> GetGroupsAsync(int storeId)
     {
-        var groups = await repository.GetGroupsByStoreIdAsync(storeId);
-        return groups.Select(g => new GroupDto(g));
+        var result = await repository.GetGroupsByStoreIdAsync(storeId);
+        if (!result.IsSuccess)
+            return result.MapFailure<IEnumerable<Group>, IEnumerable<GroupDto>>();
+
+        return Result<IEnumerable<GroupDto>>.Success(result.Value.Select(g => new GroupDto(g)));
     }
 
-    public async Task<StockItemDto> CreateStockItemAsync(int storeId, CreateStockItemRequest request)
+    public async Task<Result<StockItemDto>> CreateStockItemAsync(int storeId, CreateStockItemRequest request)
     {
         var stockItem = new StockItem(storeId, request.ProductId, request.Cost, request.Count, request.GroupId);
-        var createdItem = await repository.CreateStockItemAsync(stockItem);
-        return new StockItemDto(createdItem);
+        var result = await repository.CreateStockItemAsync(stockItem);
+        return result.Status == ResultStatus.Created
+            ? Result<StockItemDto>.Created(new StockItemDto(result.Value), result.Location ?? string.Empty)
+            : result.MapFailure<StockItem, StockItemDto>();
     }
 
-    public async Task<IEnumerable<StockItemDto>> GetStockItemsAsync(int storeId)
+    public async Task<Result<IEnumerable<StockItemDto>>> GetStockItemsAsync(int storeId)
     {
-        var items = await repository.GetStockItemsAsync(storeId);
-        return items.Select(si => new StockItemDto(si));
+        var result = await repository.GetStockItemsAsync(storeId);
+        if (!result.IsSuccess)
+            return result.MapFailure<IEnumerable<StockItem>, IEnumerable<StockItemDto>>();
+
+        return Result<IEnumerable<StockItemDto>>.Success(result.Value.Select(si => new StockItemDto(si)));
     }
 
-    public async Task<StockItemDto?> GetStockItemAsync(int storeId, int productId)
+    public async Task<Result<StockItemDto>> GetStockItemAsync(int storeId, int productId)
     {
-        var item = await repository.GetStockItemByIdAsync(storeId, productId);
-        return item == null ? null : new StockItemDto(item);
+        var result = await repository.GetStockItemByIdAsync(storeId, productId);
+        return result.IsSuccess
+            ? Result<StockItemDto>.Success(new StockItemDto(result.Value))
+            : result.MapFailure<StockItem, StockItemDto>();
     }
 
-    public async Task<StockItemDto?> UpdateStockItemAsync(int storeId, int productId, UpdateStockItemDto dto)
+    public async Task<Result<StockItemDto>> UpdateStockItemAsync(int storeId, int productId, UpdateStockItemDto dto)
     {
-        var existingItem = await repository.GetStockItemByIdAsync(storeId, productId);
-        if (existingItem == null)
-            return null;
+        var existingItemResult = await repository.GetStockItemByIdAsync(storeId, productId);
+        if (!existingItemResult.IsSuccess)
+            return existingItemResult.MapFailure<StockItem, StockItemDto>();
+
+        var existingItem = existingItemResult.Value;
 
         var stockItem = new StockItem
         {
@@ -100,7 +121,9 @@ public class StoresService(IStoresRepository repository) : IStoresService
             GroupId = dto.GroupId ?? existingItem.GroupId
         };
 
-        var updatedItem = await repository.UpdateStockItemAsync(storeId, productId, stockItem);
-        return updatedItem == null ? null : new StockItemDto(updatedItem);
+        var result = await repository.UpdateStockItemAsync(storeId, productId, stockItem);
+        return result.IsSuccess
+            ? Result<StockItemDto>.Success(new StockItemDto(result.Value))
+            : result.MapFailure<StockItem, StockItemDto>();
     }
 }
