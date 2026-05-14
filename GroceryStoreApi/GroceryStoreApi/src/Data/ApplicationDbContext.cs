@@ -137,7 +137,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
             entity.HasIndex(e => e.StoreId);
             entity.HasIndex(e => e.ProductId);
-            entity.HasIndex(e => new { e.StoreId, e.ProductId }).IsUnique();
+            entity.HasIndex(e => new { e.StoreId, e.ProductId, e.GroupId }).IsUnique();
 
             entity.HasOne<Product>(e => e.Product)
                 .WithMany()

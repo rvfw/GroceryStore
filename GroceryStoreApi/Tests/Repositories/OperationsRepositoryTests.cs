@@ -39,6 +39,7 @@ public class OperationsRepositoryTests
         {
             StoreId = seed.StoreId,
             ProductId = seed.ProductId,
+            GroupId = seed.GroupId,
             Date = new DateOnly(2026, 4, 24),
             Quantity = 4,
             UnitPrice = 120m
@@ -60,6 +61,7 @@ public class OperationsRepositoryTests
         {
             StoreId = seed.StoreId,
             ProductId = seed.ProductId,
+            GroupId = seed.GroupId,
             Date = new DateOnly(2026, 4, 24),
             Quantity = 5
         };
@@ -77,6 +79,7 @@ public class OperationsRepositoryTests
         {
             StoreId = seed.StoreId,
             ProductId = seed.ProductId,
+            GroupId = seed.GroupId,
             Date = new DateOnly(2026, 4, 24),
             Quantity = 5,
             Cost = 250m
@@ -264,7 +267,7 @@ public class OperationsRepositoryTests
         Assert.That(list[0].Id, Is.EqualTo(p1.Id));
     }
 
-    private async Task<(int StoreId, int ProductId, Product Product)> SeedBasicStoreWithStockAsync(int initialCount, decimal cost)
+    private async Task<(int StoreId, int ProductId, int GroupId, Product Product)> SeedBasicStoreWithStockAsync(int initialCount, decimal cost)
     {
         var category = new Category { Title = "Milk" };
         var producer = new Producer { Title = "Factory" };
@@ -290,7 +293,7 @@ public class OperationsRepositoryTests
 
         _context.StockItems.Add(new StockItem(store.Id, product.Id, cost, initialCount) { GroupId = group.Id });
         await _context.SaveChangesAsync();
-        return (store.Id, product.Id, product);
+        return (store.Id, product.Id, group.Id, product);
     }
 
     private async Task<(int StoreId, int ProductId)> SeedStoreAndProductOnlyAsync()

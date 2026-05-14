@@ -393,9 +393,9 @@ namespace GroceryStoreApi.Migrations
                     b.HasIndex("StoreId")
                         .HasDatabaseName("ix_stock_items_store_id");
 
-                    b.HasIndex("StoreId", "ProductId")
+                    b.HasIndex("StoreId", "ProductId", "GroupId")
                         .IsUnique()
-                        .HasDatabaseName("ix_stock_items_store_id_product_id");
+                        .HasDatabaseName("ix_stock_items_store_id_product_id_group_id");
 
                     b.ToTable("stock_items", null, t =>
                         {

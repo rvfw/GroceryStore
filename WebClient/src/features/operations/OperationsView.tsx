@@ -95,8 +95,21 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products, mode
   const [producers, setProducers] = useState<ProducerDto[]>([]);
   const [inventoryItems, setInventoryItems] = useState<StockItemDto[]>([]);
 
-  const [saleForm, setSaleForm] = useState({ product: null as ProductDto | null, date: today(), quantity: "1", unitPrice: "0" });
-  const [lossForm, setLossForm] = useState({ product: null as ProductDto | null, date: today(), quantity: "1" });
+  const [saleForm, setSaleForm] = useState({
+    product: null as ProductDto | null,
+    group: null as GroupDto | null,
+    groupInput: "",
+    date: today(),
+    quantity: "1",
+    unitPrice: "0",
+  });
+  const [lossForm, setLossForm] = useState({
+    product: null as ProductDto | null,
+    group: null as GroupDto | null,
+    groupInput: "",
+    date: today(),
+    quantity: "1",
+  });
   const [receiptForm, setReceiptForm] = useState({
     product: null as ProductDto | null,
     date: today(),
@@ -127,9 +140,47 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products, mode
     () => products.filter((product) => inventoryItems.some((item) => item.product.id === product.id && item.count > 0)),
     [inventoryItems, products],
   );
+  const saleGroupOptions = useMemo(() => {
+    if (!saleForm.product) return [];
+    const ids = new Set<number>();
+    let hasNoGroup = false;
+    inventoryItems.forEach((item) => {
+      if (item.count <= 0) return;
+      if (item.product.id !== saleForm.product!.id) return;
+      if (!item.groupId) {
+        hasNoGroup = true;
+        return;
+      }
+      ids.add(item.groupId);
+    });
+    const options = groups.filter((g) => ids.has(g.id));
+    if (hasNoGroup && selectedStoreId) {
+      options.unshift({ id: 0, storeId: selectedStoreId, title: "Без отдела" });
+    }
+    return options;
+  }, [groups, inventoryItems, saleForm.product, selectedStoreId]);
+  const lossGroupOptions = useMemo(() => {
+    if (!lossForm.product) return [];
+    const ids = new Set<number>();
+    let hasNoGroup = false;
+    inventoryItems.forEach((item) => {
+      if (item.count <= 0) return;
+      if (item.product.id !== lossForm.product!.id) return;
+      if (!item.groupId) {
+        hasNoGroup = true;
+        return;
+      }
+      ids.add(item.groupId);
+    });
+    const options = groups.filter((g) => ids.has(g.id));
+    if (hasNoGroup && selectedStoreId) {
+      options.unshift({ id: 0, storeId: selectedStoreId, title: "Без отдела" });
+    }
+    return options;
+  }, [groups, inventoryItems, lossForm.product, selectedStoreId]);
   const receiptProductIsInInventory = useMemo(
-    () => !!receiptForm.product && inventoryItems.some((item) => item.product.id === receiptForm.product!.id),
-    [inventoryItems, receiptForm.product],
+    () => false,
+    [],
   );
   const chartRows = useMemo(() => (report ? buildChartRows(report) : []), [report]);
   const tableRowsDesc = useMemo(() => [...chartRows].reverse(), [chartRows]);
@@ -217,9 +268,15 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products, mode
       setError("Выберите товар для продажи.");
       return;
     }
+    if (!saleForm.group) {
+      setError("Выберите отдел для продажи.");
+      return;
+    }
+    const groupId = saleForm.group.id === 0 ? null : saleForm.group.id;
     const result = withStoreValidation((id) =>
       groceryApi.createSale(id, {
         productId: saleForm.product.id,
+        groupId,
         date: saleForm.date,
         quantity: Number(saleForm.quantity),
         unitPrice: Number(saleForm.unitPrice),
@@ -241,9 +298,15 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products, mode
       setError("Выберите товар для списания.");
       return;
     }
+    if (!lossForm.group) {
+      setError("Выберите отдел для списания.");
+      return;
+    }
+    const groupId = lossForm.group.id === 0 ? null : lossForm.group.id;
     const result = withStoreValidation((id) =>
       groceryApi.createLoss(id, {
         productId: lossForm.product.id,
+        groupId,
         date: lossForm.date,
         quantity: Number(lossForm.quantity),
       }),
@@ -266,38 +329,41 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products, mode
     }
     const result = withStoreValidation(async (id) => {
       const productId = receiptForm.product!.id;
+      let groupId = receiptForm.group?.id ?? null;
+      if (groupId === 0) groupId = null;
+
+      if (receiptForm.groupInput.trim() && !groupId) {
+        const typedGroupTitle = receiptForm.groupInput.trim();
+        const existingGroup = groups.find((group) => group.title.trim().toLowerCase() === typedGroupTitle.toLowerCase());
+        if (existingGroup) {
+          groupId = existingGroup.id;
+        } else {
+          const createdGroup = await groceryApi.createGroup(id, { title: typedGroupTitle });
+          groupId = createdGroup.id;
+          setGroups((prev) => [...prev, createdGroup]);
+        }
+      }
+
+      if (groupId !== null) {
+        const exists = inventoryItems.some((item) => item.product.id === productId && item.groupId === groupId);
+        if (!exists) {
+          const numericQuantity = Number(receiptForm.quantity);
+          const numericCost = Number(receiptForm.cost);
+          const unitCost =
+            Number.isFinite(numericQuantity) && numericQuantity > 0 && Number.isFinite(numericCost)
+              ? Math.round((numericCost / numericQuantity) * 100) / 100
+              : 0;
+          await groceryApi.createStockItem(id, { productId, cost: unitCost, count: 0, groupId });
+        }
+      }
+
       await groceryApi.createReceipt(id, {
         productId,
+        groupId,
         date: receiptForm.date,
         quantity: Number(receiptForm.quantity),
         cost: Number(receiptForm.cost),
       });
-
-      const existsInInventory = inventoryItems.some((item) => item.product.id === productId);
-      if (!existsInInventory) {
-        let groupId = receiptForm.group?.id ?? null;
-        const typedGroupTitle = receiptForm.groupInput.trim();
-        if (!groupId && typedGroupTitle) {
-          const existingGroup = groups.find(
-            (group) => group.title.trim().toLowerCase() === typedGroupTitle.toLowerCase(),
-          );
-          if (existingGroup) {
-            groupId = existingGroup.id;
-          } else {
-            const createdGroup = await groceryApi.createGroup(id, { title: typedGroupTitle });
-            groupId = createdGroup.id;
-            setGroups((prev) => [...prev, createdGroup]);
-          }
-        }
-
-        if (groupId) {
-          const updatedInventory = await groceryApi.getInventory(id);
-          const newItem = updatedInventory.find((item) => item.product.id === productId);
-          if (newItem) {
-            await groceryApi.updateStockItem(id, productId, { groupId });
-          }
-        }
-      }
 
       const refreshedInventory = await groceryApi.getInventory(id);
       setInventoryItems(refreshedInventory);
@@ -430,6 +496,8 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products, mode
         products={products}
         inventoryProducts={inventoryProducts}
         groups={groups}
+        saleGroupOptions={saleGroupOptions}
+        lossGroupOptions={lossGroupOptions}
         saleForm={saleForm}
         lossForm={lossForm}
         receiptForm={receiptForm}

@@ -15,14 +15,16 @@ interface OperationsCreateSectionProps {
   products: ProductDto[];
   inventoryProducts: ProductDto[];
   groups: GroupDto[];
-  saleForm: { product: ProductDto | null; date: string; quantity: string; unitPrice: string };
-  lossForm: { product: ProductDto | null; date: string; quantity: string };
+  saleGroupOptions: GroupDto[];
+  lossGroupOptions: GroupDto[];
+  saleForm: { product: ProductDto | null; group: GroupDto | null; groupInput: string; date: string; quantity: string; unitPrice: string };
+  lossForm: { product: ProductDto | null; group: GroupDto | null; groupInput: string; date: string; quantity: string };
   receiptForm: ReceiptForm;
   receiptProductIsInInventory: boolean;
   productFilterOptions: (options: ProductDto[], state: { inputValue: string }) => ProductDto[];
   groupFilterOptions: (options: GroupDto[], state: { inputValue: string }) => GroupDto[];
-  setSaleForm: (updater: (prev: { product: ProductDto | null; date: string; quantity: string; unitPrice: string }) => { product: ProductDto | null; date: string; quantity: string; unitPrice: string }) => void;
-  setLossForm: (updater: (prev: { product: ProductDto | null; date: string; quantity: string }) => { product: ProductDto | null; date: string; quantity: string }) => void;
+  setSaleForm: (updater: (prev: { product: ProductDto | null; group: GroupDto | null; groupInput: string; date: string; quantity: string; unitPrice: string }) => { product: ProductDto | null; group: GroupDto | null; groupInput: string; date: string; quantity: string; unitPrice: string }) => void;
+  setLossForm: (updater: (prev: { product: ProductDto | null; group: GroupDto | null; groupInput: string; date: string; quantity: string }) => { product: ProductDto | null; group: GroupDto | null; groupInput: string; date: string; quantity: string }) => void;
   setReceiptForm: (updater: (prev: ReceiptForm) => ReceiptForm) => void;
   onCreateReceipt: () => void;
   onCreateSale: () => void;
@@ -47,31 +49,6 @@ export function OperationsCreateSection(props: OperationsCreateSectionProps) {
                 isOptionEqualToValue={(option, value) => option.id === value.id}
                 disabled={props.disabled}
                 renderInput={(params) => <TextField {...params} size="small" label="Товар" helperText=" " />}
-              />
-              <TextField
-                size="small"
-                type="date"
-                label="Дата"
-                slotProps={{ inputLabel: { shrink: true } }}
-                disabled={props.disabled}
-                value={props.receiptForm.date}
-                onChange={(event) => props.setReceiptForm((prev) => ({ ...prev, date: event.target.value }))}
-              />
-              <TextField
-                size="small"
-                type="number"
-                label="Количество"
-                disabled={props.disabled}
-                value={props.receiptForm.quantity}
-                onChange={(event) => props.setReceiptForm((prev) => ({ ...prev, quantity: event.target.value }))}
-              />
-              <TextField
-                size="small"
-                type="number"
-                label="Общая стоимость"
-                disabled={props.disabled}
-                value={props.receiptForm.cost}
-                onChange={(event) => props.setReceiptForm((prev) => ({ ...prev, cost: event.target.value }))}
               />
               <Autocomplete
                 freeSolo
@@ -100,18 +77,16 @@ export function OperationsCreateSection(props: OperationsCreateSectionProps) {
                 }
                 getOptionLabel={(option) => (typeof option === "string" ? option : option.title)}
                 isOptionEqualToValue={(option, value) => option.id === value.id}
-                disabled={props.disabled || !props.receiptForm.product || props.receiptProductIsInInventory}
+                disabled={props.disabled || !props.receiptForm.product}
                 renderInput={(params) => (
                   <TextField
                     {...params}
                     size="small"
-                    label="Отдел для нового товара"
+                    label="Отдел"
                     helperText={
                       !props.receiptForm.product
                         ? "Сначала выберите товар."
-                        : props.receiptProductIsInInventory
-                          ? "Товар уже есть на складе: отдел менять здесь не требуется."
-                          : props.receiptForm.groupInput.trim() &&
+                        : props.receiptForm.groupInput.trim() &&
                               !props.receiptForm.group &&
                               !props.groups.some((g) => g.title.trim().toLowerCase() === props.receiptForm.groupInput.trim().toLowerCase())
                             ? "Будет создан новый отдел."
@@ -119,6 +94,31 @@ export function OperationsCreateSection(props: OperationsCreateSectionProps) {
                     }
                   />
                 )}
+              />
+              <TextField
+                size="small"
+                type="date"
+                label="Дата"
+                slotProps={{ inputLabel: { shrink: true } }}
+                disabled={props.disabled}
+                value={props.receiptForm.date}
+                onChange={(event) => props.setReceiptForm((prev) => ({ ...prev, date: event.target.value }))}
+              />
+              <TextField
+                size="small"
+                type="number"
+                label="Количество"
+                disabled={props.disabled}
+                value={props.receiptForm.quantity}
+                onChange={(event) => props.setReceiptForm((prev) => ({ ...prev, quantity: event.target.value }))}
+              />
+              <TextField
+                size="small"
+                type="number"
+                label="Общая стоимость"
+                disabled={props.disabled}
+                value={props.receiptForm.cost}
+                onChange={(event) => props.setReceiptForm((prev) => ({ ...prev, cost: event.target.value }))}
               />
               <Button variant="contained" onClick={props.onCreateReceipt} disabled={props.disabled}>
                 Зарегистрировать поступление
@@ -138,7 +138,7 @@ export function OperationsCreateSection(props: OperationsCreateSectionProps) {
                 filterOptions={props.productFilterOptions}
                 options={props.inventoryProducts}
                 value={props.saleForm.product}
-                onChange={(_, value) => props.setSaleForm((prev) => ({ ...prev, product: value }))}
+                onChange={(_, value) => props.setSaleForm((prev) => ({ ...prev, product: value, group: null, groupInput: "" }))}
                 getOptionLabel={(option) => option.title}
                 isOptionEqualToValue={(option, value) => option.id === value.id}
                 disabled={props.disabled}
@@ -148,6 +148,49 @@ export function OperationsCreateSection(props: OperationsCreateSectionProps) {
                     size="small"
                     label="Товар"
                     helperText={!props.disabled && props.inventoryProducts.length === 0 ? "На складе нет доступных товаров." : " "}
+                  />
+                )}
+              />
+              <Autocomplete
+                clearOnBlur={false}
+                freeSolo
+                forcePopupIcon={false}
+                filterOptions={props.groupFilterOptions}
+                options={props.saleGroupOptions}
+                value={props.saleForm.group}
+                inputValue={props.saleForm.groupInput}
+                onInputChange={(_, value, reason) => {
+                  if (reason === "reset" && !value) return;
+                  props.setSaleForm((prev) => ({ ...prev, groupInput: value }));
+                  if (
+                    props.saleForm.group &&
+                    props.saleForm.group.title.trim().toLowerCase() !== value.trim().toLowerCase()
+                  ) {
+                    props.setSaleForm((prev) => ({ ...prev, group: null }));
+                  }
+                }}
+                onChange={(_, value) =>
+                  props.setSaleForm((prev) => ({
+                    ...prev,
+                    group: typeof value === "string" ? null : value,
+                    groupInput: typeof value === "string" ? value : (value?.title ?? prev.groupInput),
+                  }))
+                }
+                getOptionLabel={(option) => (typeof option === "string" ? option : option.title)}
+                isOptionEqualToValue={(option, value) => option.id === value.id}
+                disabled={props.disabled || !props.saleForm.product}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    size="small"
+                    label="Отдел"
+                    helperText={
+                      !props.saleForm.product
+                        ? "Сначала выберите товар."
+                        : props.saleGroupOptions.length === 0
+                          ? "Нет остатков по этому товару с указанным отделом."
+                          : " "
+                    }
                   />
                 )}
               />
@@ -194,7 +237,7 @@ export function OperationsCreateSection(props: OperationsCreateSectionProps) {
                 filterOptions={props.productFilterOptions}
                 options={props.inventoryProducts}
                 value={props.lossForm.product}
-                onChange={(_, value) => props.setLossForm((prev) => ({ ...prev, product: value }))}
+                onChange={(_, value) => props.setLossForm((prev) => ({ ...prev, product: value, group: null, groupInput: "" }))}
                 getOptionLabel={(option) => option.title}
                 isOptionEqualToValue={(option, value) => option.id === value.id}
                 disabled={props.disabled}
@@ -204,6 +247,49 @@ export function OperationsCreateSection(props: OperationsCreateSectionProps) {
                     size="small"
                     label="Товар"
                     helperText={!props.disabled && props.inventoryProducts.length === 0 ? "На складе нет доступных товаров." : " "}
+                  />
+                )}
+              />
+              <Autocomplete
+                clearOnBlur={false}
+                freeSolo
+                forcePopupIcon={false}
+                filterOptions={props.groupFilterOptions}
+                options={props.lossGroupOptions}
+                value={props.lossForm.group}
+                inputValue={props.lossForm.groupInput}
+                onInputChange={(_, value, reason) => {
+                  if (reason === "reset" && !value) return;
+                  props.setLossForm((prev) => ({ ...prev, groupInput: value }));
+                  if (
+                    props.lossForm.group &&
+                    props.lossForm.group.title.trim().toLowerCase() !== value.trim().toLowerCase()
+                  ) {
+                    props.setLossForm((prev) => ({ ...prev, group: null }));
+                  }
+                }}
+                onChange={(_, value) =>
+                  props.setLossForm((prev) => ({
+                    ...prev,
+                    group: typeof value === "string" ? null : value,
+                    groupInput: typeof value === "string" ? value : (value?.title ?? prev.groupInput),
+                  }))
+                }
+                getOptionLabel={(option) => (typeof option === "string" ? option : option.title)}
+                isOptionEqualToValue={(option, value) => option.id === value.id}
+                disabled={props.disabled || !props.lossForm.product}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    size="small"
+                    label="Отдел"
+                    helperText={
+                      !props.lossForm.product
+                        ? "Сначала выберите товар."
+                        : props.lossGroupOptions.length === 0
+                          ? "Нет остатков по этому товару с указанным отделом."
+                          : " "
+                    }
                   />
                 )}
               />

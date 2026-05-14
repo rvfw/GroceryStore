@@ -14,6 +14,7 @@ public class OperationsService(IOperationsRepository repository) : IOperationsSe
         {
             StoreId = storeId,
             ProductId = request.ProductId,
+            GroupId = request.GroupId,
             Date = request.Date,
             Quantity = request.Quantity,
             UnitPrice = request.UnitPrice
@@ -31,6 +32,7 @@ public class OperationsService(IOperationsRepository repository) : IOperationsSe
         {
             StoreId = storeId,
             ProductId = request.ProductId,
+            GroupId = request.GroupId,
             Date = request.Date,
             Quantity = request.Quantity
         };
@@ -47,6 +49,7 @@ public class OperationsService(IOperationsRepository repository) : IOperationsSe
         {
             StoreId = storeId,
             ProductId = request.ProductId,
+            GroupId = request.GroupId,
             Date = request.Date,
             Quantity = request.Quantity,
             Cost = request.Cost

@@ -109,6 +109,7 @@ export interface DailySaleDto {
 
 export interface CreateDailySaleRequest {
   productId: Id;
+  groupId?: Id | null;
   date: string;
   quantity: number;
   unitPrice: number;
@@ -125,6 +126,7 @@ export interface DailyLossDto {
 
 export interface CreateDailyLossRequest {
   productId: Id;
+  groupId?: Id | null;
   date: string;
   quantity: number;
 }
@@ -140,6 +142,7 @@ export interface DailyReceiptDto {
 
 export interface CreateDailyReceiptRequest {
   productId: Id;
+  groupId?: Id | null;
   date: string;
   quantity: number;
   cost: number;

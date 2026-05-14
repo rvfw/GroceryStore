@@ -78,7 +78,7 @@ public class StoresRepository(ApplicationDbContext context) : IStoresRepository
             return Result<StockItem>.NotFound("Product was not found.");
 
         var exists = await context.StockItems
-            .AnyAsync(si => si.StoreId == stockItem.StoreId && si.ProductId == stockItem.ProductId);
+            .AnyAsync(si => si.StoreId == stockItem.StoreId && si.ProductId == stockItem.ProductId && si.GroupId == stockItem.GroupId);
         if (exists)
             return Result<StockItem>.Conflict("Stock item already exists for this store and product.");
 

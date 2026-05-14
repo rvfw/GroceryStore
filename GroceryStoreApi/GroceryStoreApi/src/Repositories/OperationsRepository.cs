@@ -13,7 +13,7 @@ public class OperationsRepository(ApplicationDbContext context) : IOperationsRep
     {
         await using var transaction = await context.Database.BeginTransactionAsync();
 
-        var stockItemResult = await GetTrackedStockItemAsync(sale.StoreId, sale.ProductId);
+        var stockItemResult = await GetTrackedStockItemAsync(sale.StoreId, sale.ProductId, sale.GroupId);
         if (!stockItemResult.IsSuccess)
             return stockItemResult.MapFailure<StockItem, DailySale>();
 
@@ -40,7 +40,7 @@ public class OperationsRepository(ApplicationDbContext context) : IOperationsRep
     {
         await using var transaction = await context.Database.BeginTransactionAsync();
 
-        var stockItemResult = await GetTrackedStockItemAsync(loss.StoreId, loss.ProductId);
+        var stockItemResult = await GetTrackedStockItemAsync(loss.StoreId, loss.ProductId, loss.GroupId);
         if (!stockItemResult.IsSuccess)
             return stockItemResult.MapFailure<StockItem, DailyLoss>();
 
@@ -76,7 +76,8 @@ public class OperationsRepository(ApplicationDbContext context) : IOperationsRep
             return productExists.MapFailure<DailyReceipt>();
 
         var stockItem = await context.StockItems
-            .FirstOrDefaultAsync(si => si.StoreId == receipt.StoreId && si.ProductId == receipt.ProductId);
+            .FirstOrDefaultAsync(si =>
+                si.StoreId == receipt.StoreId && si.ProductId == receipt.ProductId && si.GroupId == receipt.GroupId);
 
         var unitCost = decimal.Round(receipt.Cost / receipt.Quantity, 2, MidpointRounding.AwayFromZero);
 
@@ -94,6 +95,7 @@ public class OperationsRepository(ApplicationDbContext context) : IOperationsRep
             stockItem.Cost = decimal.Round(
                 (previousTotalCost + receipt.Cost) / newTotalCount, 2, MidpointRounding.AwayFromZero);
         }
+
         receipt.GroupId = stockItem.GroupId;
 
         context.DailyReceipts.Add(receipt);
@@ -117,15 +119,15 @@ public class OperationsRepository(ApplicationDbContext context) : IOperationsRep
             LoadAnalyticsAsync(context.DailySales)
                 .Where(x => x.StoreId == storeId && x.Date >= from && x.Date <= to), filters).ToListAsync();
 
-        var losses= await ApplyFilters(
+        var losses = await ApplyFilters(
             LoadAnalyticsAsync(context.DailyLosses)
                 .Where(x => x.StoreId == storeId && x.Date >= from && x.Date <= to), filters).ToListAsync();
 
-        var receipts= await ApplyFilters(
+        var receipts = await ApplyFilters(
             LoadAnalyticsAsync(context.DailyReceipts)
                 .Where(x => x.StoreId == storeId && x.Date >= from && x.Date <= to), filters).ToListAsync();
 
-        var stockItems= await ApplyFilters(
+        var stockItems = await ApplyFilters(
             LoadAnalyticsAsync(context.StockItems)
                 .Where(x => x.StoreId == storeId), filters).ToListAsync();
 
@@ -221,7 +223,7 @@ public class OperationsRepository(ApplicationDbContext context) : IOperationsRep
                 .Take(normalizedCount)
                 .ToList();
         }
-        
+
         return Result<IEnumerable<StockItemStatisticsDto>>.Success(result);
     }
 
@@ -242,7 +244,7 @@ public class OperationsRepository(ApplicationDbContext context) : IOperationsRep
         return query;
     }
 
-    private async Task<Result<StockItem>> GetTrackedStockItemAsync(int storeId, int productId)
+    private async Task<Result<StockItem>> GetTrackedStockItemAsync(int storeId, int productId, int? groupId)
     {
         var storeExists = await EnsureStoreExistsAsync(storeId);
         if (!storeExists.IsSuccess)
@@ -253,7 +255,7 @@ public class OperationsRepository(ApplicationDbContext context) : IOperationsRep
             return productExists.MapFailure<StockItem>();
 
         var stockItem = await context.StockItems
-            .FirstOrDefaultAsync(si => si.StoreId == storeId && si.ProductId == productId);
+            .FirstOrDefaultAsync(si => si.StoreId == storeId && si.ProductId == productId && si.GroupId == groupId);
 
         if (stockItem == null)
             return Result<StockItem>.NotFound(

@@ -30,7 +30,7 @@ export function InventoryCard(props: InventoryCardProps) {
         <Stack spacing={1.5}>
           <Typography variant="h6">Инвентарь</Typography>
           <Grid container spacing={1}>
-            <Grid size={{ xs: 12, md: 6 }}>
+            <Grid size={{ xs: 12, md: 4 }}>
               <Autocomplete
                 forcePopupIcon={false}
                 filterOptions={props.productFilterOptions}
@@ -43,7 +43,51 @@ export function InventoryCard(props: InventoryCardProps) {
                 renderInput={(params) => <TextField {...params} size="small" fullWidth label="Товар" />}
               />
             </Grid>
-            <Grid size={{ xs: 12, md: 3 }}>
+            <Grid size={{ xs: 12, md: 4 }}>
+              <Autocomplete
+                freeSolo
+                clearOnBlur={false}
+                forcePopupIcon={false}
+                filterOptions={props.groupFilterOptions}
+                options={props.groups}
+                value={form.group}
+                inputValue={form.groupInput}
+                onInputChange={(_, value, reason) => {
+                  if (reason === "reset" && !value) return;
+                  props.onInventoryFormChange({
+                    ...form,
+                    groupInput: value,
+                    group: form.group && form.group.title.trim().toLowerCase() === value.trim().toLowerCase() ? form.group : null,
+                  });
+                }}
+                onChange={(_, value) =>
+                  props.onInventoryFormChange({
+                    ...form,
+                    group: typeof value === "string" ? null : value,
+                    groupInput: typeof value === "string" ? value : (value?.title ?? form.groupInput),
+                  })
+                }
+                getOptionLabel={(option) => (typeof option === "string" ? option : option.title)}
+                isOptionEqualToValue={(option, value) => option.id === value.id}
+                disabled={!props.canUseStoreScopedFeatures}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    size="small"
+                    fullWidth
+                    label="Отдел (необязательно)"
+                    helperText={
+                      form.groupInput.trim() &&
+                      !form.group &&
+                      !props.groups.some((g) => g.title.trim().toLowerCase() === form.groupInput.trim().toLowerCase())
+                        ? "Будет создан новый отдел."
+                        : " "
+                    }
+                  />
+                )}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 2 }}>
               <TextField
                 size="small"
                 fullWidth
@@ -54,7 +98,7 @@ export function InventoryCard(props: InventoryCardProps) {
                 onChange={(event) => props.onInventoryFormChange({ ...form, cost: event.target.value })}
               />
             </Grid>
-            <Grid size={{ xs: 12, md: 3 }}>
+            <Grid size={{ xs: 12, md: 2 }}>
               <TextField
                 size="small"
                 fullWidth
@@ -66,47 +110,6 @@ export function InventoryCard(props: InventoryCardProps) {
               />
             </Grid>
           </Grid>
-          <Autocomplete
-            freeSolo
-            clearOnBlur={false}
-            forcePopupIcon={false}
-            filterOptions={props.groupFilterOptions}
-            options={props.groups}
-            value={form.group}
-            inputValue={form.groupInput}
-            onInputChange={(_, value, reason) => {
-              if (reason === "reset" && !value) return;
-              props.onInventoryFormChange({
-                ...form,
-                groupInput: value,
-                group: form.group && form.group.title.trim().toLowerCase() === value.trim().toLowerCase() ? form.group : null,
-              });
-            }}
-            onChange={(_, value) =>
-              props.onInventoryFormChange({
-                ...form,
-                group: typeof value === "string" ? null : value,
-                groupInput: typeof value === "string" ? value : (value?.title ?? form.groupInput),
-              })
-            }
-            getOptionLabel={(option) => (typeof option === "string" ? option : option.title)}
-            isOptionEqualToValue={(option, value) => option.id === value.id}
-            disabled={!props.canUseStoreScopedFeatures}
-            renderInput={(params) => (
-              <TextField
-                {...params}
-                size="small"
-                label="Отдел (необязательно)"
-                helperText={
-                  form.groupInput.trim() &&
-                  !form.group &&
-                  !props.groups.some((g) => g.title.trim().toLowerCase() === form.groupInput.trim().toLowerCase())
-                    ? "Будет создан новый отдел."
-                    : " "
-                }
-              />
-            )}
-          />
           <Grid container spacing={1}>
             <Grid size={{ xs: 12, md: 12 }}>
               <Button fullWidth variant="outlined" onClick={props.onCreateInventory} disabled={!props.canUseStoreScopedFeatures}>

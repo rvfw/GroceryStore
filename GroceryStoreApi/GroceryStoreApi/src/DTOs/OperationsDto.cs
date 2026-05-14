@@ -7,6 +7,7 @@ public class DailySaleDto
 {
     public int Id { get; init; }
     public int StoreId { get; init; }
+    public int GroupId { get; init; }
     public ProductDto Product { get; init; }
     public DateOnly Date { get; init; }
     public int Quantity { get; init; }
@@ -29,6 +30,7 @@ public class DailyLossDto
 {
     public int Id { get; init; }
     public int StoreId { get; init; }
+    public int GroupId { get; init; }
     public ProductDto Product { get; init; }
     public DateOnly Date { get; init; }
     public int Quantity { get; init; }
@@ -49,6 +51,7 @@ public class DailyReceiptDto
 {
     public int Id { get; init; }
     public int StoreId { get; init; }
+    public int GroupId { get; init; }
     public ProductDto Product { get; init; }
     public DateOnly Date { get; init; }
     public int Quantity { get; init; }
@@ -68,6 +71,7 @@ public class DailyReceiptDto
 public class CreateDailySaleRequest
 {
     public int ProductId { get; init; }
+    public int GroupId { get; init; }
     public DateOnly Date { get; init; }
     [Range(1, 1e12)]
     public int Quantity { get; init; }
@@ -78,6 +82,7 @@ public class CreateDailySaleRequest
 public class CreateDailyLossRequest
 {
     public int ProductId { get; init; }
+    public int GroupId { get; init; }
     public DateOnly Date { get; init; }
     [Range(1, 1e12)]
     public int Quantity { get; init; }
@@ -86,6 +91,7 @@ public class CreateDailyLossRequest
 public class CreateDailyReceiptRequest
 {
     public int ProductId { get; init; }
+    public int GroupId { get; init; }
     public DateOnly Date { get; init; }
     [Range(1, 1e12)]
     public int Quantity { get; init; }
