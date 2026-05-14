@@ -21,6 +21,9 @@ import {
 import { groceryApi } from "../../api/groceryApi";
 import { ApiError } from "../../api/client";
 import type { CategoryDto, GradeDto, ProducerDto, ProductDto } from "../../types";
+import { DictionariesCard } from "./components/DictionariesCard";
+import { ProductsListCard } from "./components/ProductsListCard";
+import { ProductCreateCard } from "./components/ProductCreateCard";
 
 const SEARCH_LIMIT = 20;
 const DICTIONARY_LIMIT = 500;
@@ -416,365 +419,133 @@ export function ProductsView({ onProductsChanged }: ProductsViewProps) {
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, md: 4 }}>
-          <Card>
-            <CardContent>
-              <Stack spacing={1.5}>
-                <Typography variant="h6">Справочники</Typography>
-                <Autocomplete
-                  freeSolo
-                  options={categoryTitleSuggestions.map((item) => item.title)}
-                  inputValue={newCategoryTitle}
-                  onInputChange={(_, value) => setNewCategoryTitle(value)}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      size="small"
-                      label="Новая категория"
-                      helperText={categoryDuplicate ? "Категория с таким названием уже существует." : " "}
-                      error={categoryDuplicate}
-                    />
-                  )}
-                />
-                <Button
-                  variant="outlined"
-                  disabled={!newCategoryTitle.trim() || categoryDuplicate}
-                  onClick={() =>
-                    handleCreateTitleEntity(
-                      groceryApi.createCategory,
-                      (value) => groceryApi.getCategories({ query: value, limit: SEARCH_LIMIT }),
-                      newCategoryTitle,
-                      "Категория",
-                      () => setNewCategoryTitle(""),
-                    )
-                  }
-                >
-                  Добавить категорию
-                </Button>
-
-                <Autocomplete
-                  freeSolo
-                  options={producerTitleSuggestions.map((item) => item.title)}
-                  inputValue={newProducerTitle}
-                  onInputChange={(_, value) => setNewProducerTitle(value)}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      size="small"
-                      label="Новый производитель"
-                      helperText={producerDuplicate ? "Производитель с таким названием уже существует." : " "}
-                      error={producerDuplicate}
-                    />
-                  )}
-                />
-                <Button
-                  variant="outlined"
-                  disabled={!newProducerTitle.trim() || producerDuplicate}
-                  onClick={() =>
-                    handleCreateTitleEntity(
-                      groceryApi.createProducer,
-                      (value) => groceryApi.getProducers({ query: value, limit: SEARCH_LIMIT }),
-                      newProducerTitle,
-                      "Производитель",
-                      () => setNewProducerTitle(""),
-                    )
-                  }
-                >
-                  Добавить производителя
-                </Button>
-
-                <Autocomplete
-                  freeSolo
-                  options={gradeTitleSuggestions.map((item) => item.title)}
-                  inputValue={newGradeTitle}
-                  onInputChange={(_, value) => setNewGradeTitle(value)}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      size="small"
-                      label="Новый сорт"
-                      helperText={gradeDuplicate ? "Сорт с таким названием уже существует." : " "}
-                      error={gradeDuplicate}
-                    />
-                  )}
-                />
-                <Button
-                  variant="outlined"
-                  disabled={!newGradeTitle.trim() || gradeDuplicate}
-                  onClick={() =>
-                    handleCreateTitleEntity(
-                      groceryApi.createGrade,
-                      (value) => groceryApi.getGrades({ query: value, limit: SEARCH_LIMIT }),
-                      newGradeTitle,
-                      "Сорт",
-                      () => setNewGradeTitle(""),
-                    )
-                  }
-                >
-                  Добавить сорт
-                </Button>
-              </Stack>
-            </CardContent>
-          </Card>
+          <DictionariesCard
+            newCategoryTitle={newCategoryTitle}
+            newProducerTitle={newProducerTitle}
+            newGradeTitle={newGradeTitle}
+            categoryDuplicate={categoryDuplicate}
+            producerDuplicate={producerDuplicate}
+            gradeDuplicate={gradeDuplicate}
+            categorySuggestions={categoryTitleSuggestions.map((item) => item.title)}
+            producerSuggestions={producerTitleSuggestions.map((item) => item.title)}
+            gradeSuggestions={gradeTitleSuggestions.map((item) => item.title)}
+            onCategoryTitleChange={setNewCategoryTitle}
+            onProducerTitleChange={setNewProducerTitle}
+            onGradeTitleChange={setNewGradeTitle}
+            onCreateCategory={() =>
+              void handleCreateTitleEntity(
+                groceryApi.createCategory,
+                (value) => groceryApi.getCategories({ query: value, limit: SEARCH_LIMIT }),
+                newCategoryTitle,
+                "Категория",
+                () => setNewCategoryTitle(""),
+              )
+            }
+            onCreateProducer={() =>
+              void handleCreateTitleEntity(
+                groceryApi.createProducer,
+                (value) => groceryApi.getProducers({ query: value, limit: SEARCH_LIMIT }),
+                newProducerTitle,
+                "Производитель",
+                () => setNewProducerTitle(""),
+              )
+            }
+            onCreateGrade={() =>
+              void handleCreateTitleEntity(
+                groceryApi.createGrade,
+                (value) => groceryApi.getGrades({ query: value, limit: SEARCH_LIMIT }),
+                newGradeTitle,
+                "Сорт",
+                () => setNewGradeTitle(""),
+              )
+            }
+          />
         </Grid>
 
         <Grid size={{ xs: 12, md: 8 }}>
-          <Card>
-            <CardContent>
-              <Stack spacing={1.5}>
-                <Typography variant="h6">Создать товар</Typography>
-                <TextField
-                  size="small"
-                  label="Название"
-                  value={form.title}
-                  onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))}
-                />
-                <TextField
-                  size="small"
-                  label="URL изображения (необязательно)"
-                  value={form.imageUrl}
-                  onChange={(event) => setForm((prev) => ({ ...prev, imageUrl: event.target.value }))}
-                />
-                <Grid container spacing={1}>
-                  <Grid size={{ xs: 12, md: 4 }}>
-                    <Autocomplete
-                      freeSolo
-                      clearOnBlur={false}
-                      options={categoryOptions}
-                      loading={categoryOptionsLoading}
-                      value={form.category}
-                      inputValue={categoryQuery}
-                      onInputChange={(_, value, reason) => {
-                        if (reason === "reset" && !value) return;
-                        setCategoryQuery(value);
-                        if (form.category && normalizeTitle(form.category.title) !== normalizeTitle(value)) {
-                          setForm((prev) => ({ ...prev, category: null }));
-                        }
-                      }}
-                      onChange={(_, value) => setForm((prev) => ({ ...prev, category: value }))}
-                      getOptionLabel={(option) => option.title}
-                      isOptionEqualToValue={(option, value) => option.id === value.id}
-                      renderInput={(params) => (
-                        <TextField
-                          {...params}
-                          size="small"
-                          label="Категория"
-                          helperText={categoryWillBeCreated ? "Будет создана новая категория." : " "}
-                        />
-                      )}
-                    />
-                  </Grid>
-                  <Grid size={{ xs: 12, md: 4 }}>
-                    <Autocomplete
-                      freeSolo
-                      clearOnBlur={false}
-                      options={producerOptions}
-                      loading={producerOptionsLoading}
-                      value={form.producer}
-                      inputValue={producerQuery}
-                      onInputChange={(_, value, reason) => {
-                        if (reason === "reset" && !value) return;
-                        setProducerQuery(value);
-                        if (form.producer && normalizeTitle(form.producer.title) !== normalizeTitle(value)) {
-                          setForm((prev) => ({ ...prev, producer: null }));
-                        }
-                      }}
-                      onChange={(_, value) => setForm((prev) => ({ ...prev, producer: value }))}
-                      getOptionLabel={(option) => option.title}
-                      isOptionEqualToValue={(option, value) => option.id === value.id}
-                      renderInput={(params) => (
-                        <TextField
-                          {...params}
-                          size="small"
-                          label="Производитель"
-                          helperText={producerWillBeCreated ? "Будет создан новый производитель." : " "}
-                        />
-                      )}
-                    />
-                  </Grid>
-                  <Grid size={{ xs: 12, md: 4 }}>
-                    <Autocomplete
-                      freeSolo
-                      clearOnBlur={false}
-                      options={gradeOptions}
-                      loading={gradeOptionsLoading}
-                      value={form.grade}
-                      inputValue={gradeQuery}
-                      onInputChange={(_, value, reason) => {
-                        if (reason === "reset" && !value) return;
-                        setGradeQuery(value);
-                        if (form.grade && normalizeTitle(form.grade.title) !== normalizeTitle(value)) {
-                          setForm((prev) => ({ ...prev, grade: null }));
-                        }
-                      }}
-                      onChange={(_, value) => setForm((prev) => ({ ...prev, grade: value }))}
-                      getOptionLabel={(option) => option.title}
-                      isOptionEqualToValue={(option, value) => option.id === value.id}
-                      renderInput={(params) => (
-                        <TextField
-                          {...params}
-                          size="small"
-                          label="Сорт (необязательно)"
-                          helperText={gradeWillBeCreated ? "Будет создан новый сорт." : " "}
-                        />
-                      )}
-                    />
-                  </Grid>
-                </Grid>
-                <Grid container spacing={1}>
-                  <Grid size={{ xs: 12, md: 6 }}>
-                    <TextField
-                      size="small"
-                      fullWidth
-                      type="number"
-                      label="Вес, г (необязательно)"
-                      value={form.weightG}
-                      onChange={(event) => setForm((prev) => ({ ...prev, weightG: event.target.value }))}
-                    />
-                  </Grid>
-                  <Grid size={{ xs: 12, md: 6 }}>
-                    <TextField
-                      size="small"
-                      fullWidth
-                      type="number"
-                      label="Объем, мл (необязательно)"
-                      value={form.volumeMl}
-                      onChange={(event) => setForm((prev) => ({ ...prev, volumeMl: event.target.value }))}
-                    />
-                  </Grid>
-                </Grid>
-                <Button variant="contained" onClick={handleCreateProduct}>
-                  Создать товар
-                </Button>
-              </Stack>
-            </CardContent>
-          </Card>
+          <ProductCreateCard
+            form={form}
+            categoryQuery={categoryQuery}
+            producerQuery={producerQuery}
+            gradeQuery={gradeQuery}
+            categoryOptions={categoryOptions}
+            producerOptions={producerOptions}
+            gradeOptions={gradeOptions}
+            categoryOptionsLoading={categoryOptionsLoading}
+            producerOptionsLoading={producerOptionsLoading}
+            gradeOptionsLoading={gradeOptionsLoading}
+            categoryWillBeCreated={categoryWillBeCreated}
+            producerWillBeCreated={producerWillBeCreated}
+            gradeWillBeCreated={gradeWillBeCreated}
+            onFormChange={setForm}
+            onCategoryQueryChange={(value, reason) => {
+              if (reason === "reset" && !value) return;
+              setCategoryQuery(value);
+              if (form.category && normalizeTitle(form.category.title) !== normalizeTitle(value)) {
+                setForm((prev) => ({ ...prev, category: null }));
+              }
+            }}
+            onProducerQueryChange={(value, reason) => {
+              if (reason === "reset" && !value) return;
+              setProducerQuery(value);
+              if (form.producer && normalizeTitle(form.producer.title) !== normalizeTitle(value)) {
+                setForm((prev) => ({ ...prev, producer: null }));
+              }
+            }}
+            onGradeQueryChange={(value, reason) => {
+              if (reason === "reset" && !value) return;
+              setGradeQuery(value);
+              if (form.grade && normalizeTitle(form.grade.title) !== normalizeTitle(value)) {
+                setForm((prev) => ({ ...prev, grade: null }));
+              }
+            }}
+            onCreateProduct={handleCreateProduct}
+          />
         </Grid>
       </Grid>
 
-      <Card>
-        <CardContent>
-          <Stack spacing={1.5}>
-            <Typography variant="h6">Список товаров</Typography>
-            <Grid container spacing={1}>
-              <Grid size={{ xs: 12, md: 3 }}>
-                <TextField
-                  size="small"
-                  fullWidth
-                  label="Поиск по названию"
-                  value={filterTitleQuery}
-                  onChange={(event) => setFilterTitleQuery(event.target.value)}
-                />
-              </Grid>
-              <Grid size={{ xs: 12, md: 3 }}>
-                <Autocomplete
-                  forcePopupIcon={false}
-                  options={filterCategoryOptions}
-                  loading={filterCategoryLoading}
-                  value={filterCategory}
-                  inputValue={filterCategoryQuery}
-                  onInputChange={(_, value, reason) => {
-                    if (reason === "reset" && !value) return;
-                    setFilterCategoryQuery(value);
-                  }}
-                  onChange={(_, value) => {
-                    setFilterCategory(value);
-                    setFilterCategoryQuery(value?.title ?? "");
-                  }}
-                  getOptionLabel={(option) => option.title}
-                  isOptionEqualToValue={(option, value) => option.id === value.id}
-                  renderInput={(params) => <TextField {...params} size="small" label="Фильтр по категории" />}
-                />
-              </Grid>
-              <Grid size={{ xs: 12, md: 3 }}>
-                <Autocomplete
-                  forcePopupIcon={false}
-                  options={filterProducerOptions}
-                  loading={filterProducerLoading}
-                  value={filterProducer}
-                  inputValue={filterProducerQuery}
-                  onInputChange={(_, value, reason) => {
-                    if (reason === "reset" && !value) return;
-                    setFilterProducerQuery(value);
-                  }}
-                  onChange={(_, value) => {
-                    setFilterProducer(value);
-                    setFilterProducerQuery(value?.title ?? "");
-                  }}
-                  getOptionLabel={(option) => option.title}
-                  isOptionEqualToValue={(option, value) => option.id === value.id}
-                  renderInput={(params) => <TextField {...params} size="small" label="Фильтр по производителю" />}
-                />
-              </Grid>
-              <Grid size={{ xs: 12, md: 3 }}>
-                <Button fullWidth variant="outlined" onClick={loadProducts}>
-                  Применить фильтры
-                </Button>
-              </Grid>
-            </Grid>
-
-            {loading ? (
-              <Box sx={{ display: "flex", justifyContent: "center", py: 2 }}>
-                <CircularProgress size={24} />
-              </Box>
-            ) : (
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Изображение</TableCell>
-                    <TableCell>Название</TableCell>
-                    <TableCell>Категория</TableCell>
-                    <TableCell>Производитель</TableCell>
-                    <TableCell>Сорт</TableCell>
-                    <TableCell>Вес, г</TableCell>
-                    <TableCell>Объем, мл</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {visibleProducts.map((product) => (
-                    <TableRow key={product.id}>
-                      <TableCell>
-                        <Box
-                          component="img"
-                          src={getProductImage(product.imageUrl)}
-                          alt={product.title}
-                          sx={{ width: 56, height: 56, borderRadius: 1, objectFit: "cover" }}
-                        />
-                      </TableCell>
-                      <TableCell>{product.title}</TableCell>
-                      <TableCell>{product.categoryTitle}</TableCell>
-                      <TableCell>{product.producerTitle}</TableCell>
-                      <TableCell>{product.gradeTitle ?? "-"}</TableCell>
-                      <TableCell>{product.weightG ?? "-"}</TableCell>
-                      <TableCell>{product.volumeMl ?? "-"}</TableCell>
-                    </TableRow>
-                  ))}
-                  {!visibleProducts.length && (
-                    <TableRow>
-                      <TableCell colSpan={7} sx={{ textAlign: "center", py: 3 }}>
-                        По выбранным фильтрам товары не найдены.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            )}
-            <TablePagination
-              component="div"
-              count={products.length}
-              page={Math.min(productsPage, productsPageCount - 1)}
-              onPageChange={(_, nextPage) => setProductsPage(nextPage)}
-              rowsPerPage={productsPageSize}
-              onRowsPerPageChange={(event) => {
-                setProductsPageSize(Number(event.target.value));
-                setProductsPage(0);
-              }}
-              rowsPerPageOptions={PRODUCT_PAGE_SIZE_OPTIONS}
-              labelRowsPerPage="Строк на странице"
-              labelDisplayedRows={({ from, to, count }) => `${from}-${to} из ${count !== -1 ? count : `более ${to}`}`}
-            />
-          </Stack>
-        </CardContent>
-      </Card>
+      <ProductsListCard
+        loading={loading}
+        products={products}
+        visibleProducts={visibleProducts}
+        productsPage={productsPage}
+        productsPageSize={productsPageSize}
+        productsPageCount={productsPageCount}
+        pageSizeOptions={PRODUCT_PAGE_SIZE_OPTIONS}
+        filterTitleQuery={filterTitleQuery}
+        filterCategory={filterCategory}
+        filterProducer={filterProducer}
+        filterCategoryQuery={filterCategoryQuery}
+        filterProducerQuery={filterProducerQuery}
+        filterCategoryOptions={filterCategoryOptions}
+        filterProducerOptions={filterProducerOptions}
+        filterCategoryLoading={filterCategoryLoading}
+        filterProducerLoading={filterProducerLoading}
+        onFilterTitleQueryChange={setFilterTitleQuery}
+        onFilterCategoryQueryChange={(value, reason) => {
+          if (reason === "reset" && !value) return;
+          setFilterCategoryQuery(value);
+        }}
+        onFilterProducerQueryChange={(value, reason) => {
+          if (reason === "reset" && !value) return;
+          setFilterProducerQuery(value);
+        }}
+        onFilterCategoryChange={(value) => {
+          setFilterCategory(value);
+          setFilterCategoryQuery(value?.title ?? "");
+        }}
+        onFilterProducerChange={(value) => {
+          setFilterProducer(value);
+          setFilterProducerQuery(value?.title ?? "");
+        }}
+        onApplyFilters={loadProducts}
+        onPageChange={setProductsPage}
+        onPageSizeChange={(nextPageSize) => {
+          setProductsPageSize(nextPageSize);
+          setProductsPage(0);
+        }}
+        getProductImage={getProductImage}
+      />
     </Stack>
   );
 }

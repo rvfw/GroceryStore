@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
-import { Autocomplete, Alert, Button, Card, CardContent, Grid, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from "@mui/material";
+import { Alert, Grid, Stack, Typography } from "@mui/material";
 import { createFilterOptions } from "@mui/material/Autocomplete";
 import { groceryApi } from "../../api/groceryApi";
 import { ApiError } from "../../api/client";
 import type { GroupDto, ProductDto, StockItemDto, StoreDto } from "../../types";
+import { StoreCreateCard } from "./components/StoreCreateCard";
+import { StoreSelectCard } from "./components/StoreSelectCard";
+import { GroupsCard } from "./components/GroupsCard";
+import { InventoryCard } from "./components/InventoryCard";
 
 interface StoresViewProps {
   products: ProductDto[];
@@ -51,7 +55,6 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
     normalizedStoreAddress.length > 0 &&
     innIsValid &&
     phoneIsValid;
-
   const normalizedGroupTitle = groupTitle.trim().toLowerCase();
   const isDuplicateGroupTitle =
     normalizedGroupTitle.length > 0 &&
@@ -63,14 +66,9 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
   };
 
   useEffect(() => {
-    const loadInitialStores = async () => {
-      try {
-        await loadStores();
-      } catch (e) {
-        setError(e instanceof ApiError ? e.message : "Не удалось загрузить список магазинов.");
-      }
-    };
-    void loadInitialStores();
+    void loadStores().catch((e: unknown) =>
+      setError(e instanceof ApiError ? e.message : "Не удалось загрузить список магазинов."),
+    );
   }, []);
 
   useEffect(() => {
@@ -81,30 +79,27 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
       return;
     }
 
-    const loadStoreContext = async () => {
-      setError(null);
-      try {
-        const [store, groupsResponse, inventoryResponse, stores] = await Promise.all([
-          groceryApi.getStoreById(activeStoreId),
-          groceryApi.getGroups(activeStoreId),
-          groceryApi.getInventory(activeStoreId),
-          groceryApi.getStores(),
-        ]);
+    void Promise.all([
+      groceryApi.getStoreById(activeStoreId),
+      groceryApi.getGroups(activeStoreId),
+      groceryApi.getInventory(activeStoreId),
+      groceryApi.getStores(),
+    ])
+      .then(([store, groupsResponse, inventoryResponse, stores]) => {
+        setError(null);
         setKnownStores(stores);
         setSelectedStore(store);
         onActiveStoreChange(store);
         setGroups(groupsResponse);
         setInventory(inventoryResponse);
-      } catch (e) {
+      })
+      .catch((e: unknown) => {
         onActiveStoreChange(null);
         setSelectedStore(null);
         setGroups([]);
         setInventory([]);
         setError(e instanceof ApiError ? e.message : "Не удалось загрузить данные магазина.");
-      }
-    };
-
-    void loadStoreContext();
+      });
   }, [activeStoreId, onActiveStoreChange]);
 
   const handleCreateStore = async () => {
@@ -121,8 +116,8 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
       return;
     }
 
-    setError(null);
     try {
+      setError(null);
       const created = await groceryApi.createStore({
         title: normalizedStoreTitle,
         address: normalizedStoreAddress,
@@ -147,8 +142,9 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
       setError("Отдел с таким названием уже существует в этом магазине.");
       return;
     }
-    setError(null);
+
     try {
+      setError(null);
       await groceryApi.createGroup(activeStoreId, { title: groupTitle.trim() });
       setGroupTitle("");
       const list = await groceryApi.getGroups(activeStoreId);
@@ -174,8 +170,8 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
       return;
     }
 
-    setError(null);
     try {
+      setError(null);
       let groupId = inventoryForm.group?.id ?? null;
       const typedGroupTitle = inventoryForm.groupInput.trim();
       if (!groupId && typedGroupTitle) {
@@ -210,251 +206,60 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, md: 6 }}>
-          <Card>
-            <CardContent>
-              <Stack spacing={1.5}>
-                <Typography variant="h6">Создать магазин</Typography>
-                <TextField
-                  size="small"
-                  label="Название"
-                  value={storeForm.title}
-                  error={!normalizedStoreTitle && storeForm.title.length > 0}
-                  helperText={!normalizedStoreTitle && storeForm.title.length > 0 ? "Введите название магазина." : " "}
-                  onChange={(event) => setStoreForm((prev) => ({ ...prev, title: event.target.value }))}
-                />
-                <TextField
-                  size="small"
-                  label="Адрес"
-                  value={storeForm.address}
-                  error={!normalizedStoreAddress && storeForm.address.length > 0}
-                  helperText={!normalizedStoreAddress && storeForm.address.length > 0 ? "Введите адрес магазина." : " "}
-                  onChange={(event) => setStoreForm((prev) => ({ ...prev, address: event.target.value }))}
-                />
-                <TextField
-                  size="small"
-                  label="ИНН"
-                  value={storeForm.inn}
-                  error={storeForm.inn.length > 0 && !innIsValid}
-                  helperText={storeForm.inn.length > 0 && !innIsValid ? "ИНН: 10 или 12 цифр." : " "}
-                  onChange={(event) => setStoreForm((prev) => ({ ...prev, inn: event.target.value }))}
-                />
-                <TextField
-                  size="small"
-                  label="Телефон (необязательно)"
-                  value={storeForm.phone}
-                  error={storeForm.phone.length > 0 && !phoneIsValid}
-                  helperText={
-                    storeForm.phone.length > 0 && !phoneIsValid ? "Допустимы цифры, +, пробелы, скобки, дефисы." : " "
-                  }
-                  onChange={(event) => setStoreForm((prev) => ({ ...prev, phone: event.target.value }))}
-                />
-                <Button variant="contained" onClick={handleCreateStore} disabled={!storeFormIsValid}>
-                  Создать магазин
-                </Button>
-              </Stack>
-            </CardContent>
-          </Card>
+          <StoreCreateCard
+            title={storeForm.title}
+            address={storeForm.address}
+            inn={storeForm.inn}
+            phone={storeForm.phone}
+            titleError={!normalizedStoreTitle && storeForm.title.length > 0}
+            addressError={!normalizedStoreAddress && storeForm.address.length > 0}
+            innError={storeForm.inn.length > 0 && !innIsValid}
+            phoneError={storeForm.phone.length > 0 && !phoneIsValid}
+            onTitleChange={(value) => setStoreForm((prev) => ({ ...prev, title: value }))}
+            onAddressChange={(value) => setStoreForm((prev) => ({ ...prev, address: value }))}
+            onInnChange={(value) => setStoreForm((prev) => ({ ...prev, inn: value }))}
+            onPhoneChange={(value) => setStoreForm((prev) => ({ ...prev, phone: value }))}
+            onCreate={handleCreateStore}
+            canCreate={storeFormIsValid}
+          />
         </Grid>
 
         <Grid size={{ xs: 12, md: 6 }}>
-          <Card>
-            <CardContent>
-              <Stack spacing={1.5}>
-                <Typography variant="h6">Выбор магазина</Typography>
-                {knownStores.length > 0 && (
-                  <Autocomplete
-                    forcePopupIcon={false}
-                    size="small"
-                    options={knownStores}
-                    value={selectedStore}
-                    onChange={(_, value) => {
-                      setSelectedStore(value);
-                      onActiveStoreChange(value);
-                    }}
-                    filterOptions={(options, state) =>
-                      options
-                        .filter((store) =>
-                          store.title.toLowerCase().includes(state.inputValue.trim().toLowerCase()),
-                        )
-                        .slice(0, 10)
-                    }
-                    getOptionLabel={(option) => option.title}
-                    isOptionEqualToValue={(option, value) => option.id === value.id}
-                    renderInput={(params) => <TextField {...params} label="Поиск магазина по названию" />}
-                  />
-                )}
-                {knownStores.length === 0 && (
-                  <Typography variant="body2" color="text.secondary">
-                    Список магазинов пока пуст. Создайте магазин.
-                  </Typography>
-                )}
-                {selectedStore && (
-                  <Typography variant="body2">
-                    Выбран: {selectedStore.title}, {selectedStore.address}
-                  </Typography>
-                )}
-              </Stack>
-            </CardContent>
-          </Card>
+          <StoreSelectCard
+            knownStores={knownStores}
+            selectedStore={selectedStore}
+            onSelectStore={(store) => {
+              setSelectedStore(store);
+              onActiveStoreChange(store);
+            }}
+          />
         </Grid>
       </Grid>
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, md: 4 }}>
-          <Card>
-            <CardContent>
-              <Stack spacing={1.5}>
-                <Typography variant="h6">Отделы</Typography>
-                <TextField
-                  size="small"
-                  label="Название отдела"
-                  disabled={!canUseStoreScopedFeatures}
-                  value={groupTitle}
-                  error={isDuplicateGroupTitle}
-                  helperText={isDuplicateGroupTitle ? "Отдел с таким названием уже существует." : " "}
-                  onChange={(event) => setGroupTitle(event.target.value)}
-                />
-                <Button
-                  variant="outlined"
-                  onClick={handleCreateGroup}
-                  disabled={!canUseStoreScopedFeatures || !groupTitle.trim() || isDuplicateGroupTitle}
-                >
-                  Добавить отдел
-                </Button>
-                {!canUseStoreScopedFeatures && (
-                  <Alert severity="info">Выберите магазин, чтобы работать с отделами.</Alert>
-                )}
-                {groups.map((group) => (
-                  <Typography key={group.id} variant="body2">
-                    {group.title}
-                  </Typography>
-                ))}
-              </Stack>
-            </CardContent>
-          </Card>
+          <GroupsCard
+            canUseStoreScopedFeatures={canUseStoreScopedFeatures}
+            groupTitle={groupTitle}
+            isDuplicateGroupTitle={isDuplicateGroupTitle}
+            groups={groups}
+            onGroupTitleChange={setGroupTitle}
+            onCreateGroup={handleCreateGroup}
+          />
         </Grid>
 
         <Grid size={{ xs: 12, md: 8 }}>
-          <Card>
-            <CardContent>
-              <Stack spacing={1.5}>
-                <Typography variant="h6">Инвентарь</Typography>
-                <Grid container spacing={1}>
-                  <Grid size={{ xs: 12, md: 6 }}>
-                    <Autocomplete
-                      forcePopupIcon={false}
-                      filterOptions={productFilterOptions}
-                      options={products}
-                      value={inventoryForm.product}
-                      onChange={(_, value) => setInventoryForm((prev) => ({ ...prev, product: value }))}
-                      getOptionLabel={(option) => option.title}
-                      isOptionEqualToValue={(option, value) => option.id === value.id}
-                      disabled={!canUseStoreScopedFeatures}
-                      renderInput={(params) => <TextField {...params} size="small" fullWidth label="Товар" />}
-                    />
-                  </Grid>
-                  <Grid size={{ xs: 12, md: 3 }}>
-                    <TextField
-                      size="small"
-                      fullWidth
-                      type="number"
-                      label="Себестоимость"
-                      disabled={!canUseStoreScopedFeatures}
-                      value={inventoryForm.cost}
-                      onChange={(event) => setInventoryForm((prev) => ({ ...prev, cost: event.target.value }))}
-                    />
-                  </Grid>
-                  <Grid size={{ xs: 12, md: 3 }}>
-                    <TextField
-                      size="small"
-                      fullWidth
-                      type="number"
-                      label="Количество"
-                      disabled={!canUseStoreScopedFeatures}
-                      value={inventoryForm.count}
-                      onChange={(event) => setInventoryForm((prev) => ({ ...prev, count: event.target.value }))}
-                    />
-                  </Grid>
-                </Grid>
-                <Autocomplete
-                  freeSolo
-                  clearOnBlur={false}
-                  forcePopupIcon={false}
-                  filterOptions={groupFilterOptions}
-                  options={groups}
-                  value={inventoryForm.group}
-                  inputValue={inventoryForm.groupInput}
-                  onInputChange={(_, value, reason) => {
-                    if (reason === "reset" && !value) return;
-                    setInventoryForm((prev) => ({ ...prev, groupInput: value }));
-                    if (inventoryForm.group && inventoryForm.group.title.trim().toLowerCase() !== value.trim().toLowerCase()) {
-                      setInventoryForm((prev) => ({ ...prev, group: null }));
-                    }
-                  }}
-                  onChange={(_, value) =>
-                    setInventoryForm((prev) => ({
-                      ...prev,
-                      group: typeof value === "string" ? null : value,
-                      groupInput: typeof value === "string" ? value : (value?.title ?? prev.groupInput),
-                    }))
-                  }
-                  getOptionLabel={(option) => (typeof option === "string" ? option : option.title)}
-                  isOptionEqualToValue={(option, value) => option.id === value.id}
-                  disabled={!canUseStoreScopedFeatures}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      size="small"
-                      label="Отдел (необязательно)"
-                      helperText={
-                        inventoryForm.groupInput.trim() &&
-                        !inventoryForm.group &&
-                        !groups.some((g) => g.title.trim().toLowerCase() === inventoryForm.groupInput.trim().toLowerCase())
-                          ? "Будет создан новый отдел."
-                          : " "
-                      }
-                    />
-                  )}
-                />
-                <Grid container spacing={1}>
-                  <Grid size={{ xs: 12, md: 12 }}>
-                    <Button
-                      fullWidth
-                      variant="outlined"
-                      onClick={handleCreateInventory}
-                      disabled={!canUseStoreScopedFeatures}
-                    >
-                      Добавить позицию
-                    </Button>
-                  </Grid>
-                </Grid>
-                {!canUseStoreScopedFeatures && (
-                  <Alert severity="info">Выберите магазин, чтобы работать с инвентарем.</Alert>
-                )}
-
-                <Table size="small">
-                  <TableHead>
-                    <TableRow>
-                      <TableCell>Товар</TableCell>
-                      <TableCell>Себестоимость</TableCell>
-                      <TableCell>Количество</TableCell>
-                      <TableCell>Отдел</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {inventory.map((item) => (
-                      <TableRow key={item.id}>
-                        <TableCell>{item.product.title}</TableCell>
-                        <TableCell>{item.cost}</TableCell>
-                        <TableCell>{item.count}</TableCell>
-                        <TableCell>{item.groupTitle ?? "-"}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </Stack>
-            </CardContent>
-          </Card>
+          <InventoryCard
+            canUseStoreScopedFeatures={canUseStoreScopedFeatures}
+            products={products}
+            groups={groups}
+            inventory={inventory}
+            inventoryForm={inventoryForm}
+            productFilterOptions={productFilterOptions}
+            groupFilterOptions={groupFilterOptions}
+            onInventoryFormChange={setInventoryForm}
+            onCreateInventory={handleCreateInventory}
+          />
         </Grid>
       </Grid>
     </Stack>
