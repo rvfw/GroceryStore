@@ -1,0 +1,27 @@
+services:
+  db:
+    image: postgres:17
+    container_name: grocery-postgres
+    restart: always
+    environment:
+      POSTGRES_DB: grocery_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - grocery-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d grocery_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  grocery-network:
+    driver: bridge
+
+volumes:
+  postgres_data:

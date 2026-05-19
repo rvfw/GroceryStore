@@ -1,0 +1,105 @@
+@startuml
+title Диаграмма классов (упрощенно)
+
+package "Domain" {
+  class Store {
+    +Id: int
+    +Title: string
+    +Address: string
+    +Inn: string
+    +Phone: string?
+  }
+
+  class Group {
+    +Id: int
+    +StoreId: int
+    +Title: string
+  }
+
+  class Category {
+    +Id: int
+    +Title: string
+  }
+
+  class Producer {
+    +Id: int
+    +Title: string
+  }
+
+  class Grade {
+    +Id: int
+    +Title: string
+  }
+
+  class Product {
+    +Id: int
+    +Title: string
+    +ImageUrl: string?
+    +CategoryId: int
+    +ProducerId: int
+    +GradeId: int?
+    +WeightG: int?
+    +VolumeMl: int?
+  }
+
+  class StockItem {
+    +Id: int
+    +StoreId: int
+    +ProductId: int
+    +GroupId: int?
+    +Cost: decimal
+    +Count: int
+  }
+
+  class DailySale {
+    +Id: int
+    +StoreId: int
+    +ProductId: int
+    +GroupId: int?
+    +Date: DateOnly
+    +Quantity: int
+    +UnitCost: decimal
+    +UnitPrice: decimal
+  }
+
+  class DailyLoss {
+    +Id: int
+    +StoreId: int
+    +ProductId: int
+    +GroupId: int?
+    +Date: DateOnly
+    +Quantity: int
+    +UnitCost: decimal
+  }
+
+  class DailyReceipt {
+    +Id: int
+    +StoreId: int
+    +ProductId: int
+    +GroupId: int?
+    +Date: DateOnly
+    +Quantity: int
+    +Cost: decimal
+  }
+}
+
+Store "1" o-- "*" Group
+Store "1" o-- "*" StockItem
+Product "1" o-- "*" StockItem
+Group "0..1" o-- "*" StockItem
+
+Category "1" o-- "*" Product
+Producer "1" o-- "*" Product
+Grade "0..1" o-- "*" Product
+
+Store "1" o-- "*" DailySale
+Store "1" o-- "*" DailyLoss
+Store "1" o-- "*" DailyReceipt
+Product "1" o-- "*" DailySale
+Product "1" o-- "*" DailyLoss
+Product "1" o-- "*" DailyReceipt
+Group "0..1" o-- "*" DailySale
+Group "0..1" o-- "*" DailyLoss
+Group "0..1" o-- "*" DailyReceipt
+
+@enduml
