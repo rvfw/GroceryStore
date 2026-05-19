@@ -7,6 +7,9 @@ interface DictionariesCardProps {
   categoryDuplicate: boolean;
   producerDuplicate: boolean;
   gradeDuplicate: boolean;
+  categoryTitleInvalid: boolean;
+  producerTitleInvalid: boolean;
+  gradeTitleInvalid: boolean;
   categorySuggestions: string[];
   producerSuggestions: string[];
   gradeSuggestions: string[];
@@ -34,12 +37,22 @@ export function DictionariesCard(props: DictionariesCardProps) {
                 {...params}
                 size="small"
                 label="Новая категория"
-                helperText={props.categoryDuplicate ? "Категория с таким названием уже существует." : " "}
-                error={props.categoryDuplicate}
+                helperText={
+                  props.categoryDuplicate
+                    ? "Категория с таким названием уже существует."
+                    : props.categoryTitleInvalid
+                      ? "Минимум 4 символа (максимум 255)."
+                      : " "
+                }
+                error={props.categoryDuplicate || props.categoryTitleInvalid}
               />
             )}
           />
-          <Button variant="outlined" disabled={!props.newCategoryTitle.trim() || props.categoryDuplicate} onClick={props.onCreateCategory}>
+          <Button
+            variant="outlined"
+            disabled={!props.newCategoryTitle.trim() || props.categoryDuplicate || props.categoryTitleInvalid}
+            onClick={props.onCreateCategory}
+          >
             Добавить категорию
           </Button>
 
@@ -53,12 +66,22 @@ export function DictionariesCard(props: DictionariesCardProps) {
                 {...params}
                 size="small"
                 label="Новый производитель"
-                helperText={props.producerDuplicate ? "Производитель с таким названием уже существует." : " "}
-                error={props.producerDuplicate}
+                helperText={
+                  props.producerDuplicate
+                    ? "Производитель с таким названием уже существует."
+                    : props.producerTitleInvalid
+                      ? "Минимум 4 символа (максимум 255)."
+                      : " "
+                }
+                error={props.producerDuplicate || props.producerTitleInvalid}
               />
             )}
           />
-          <Button variant="outlined" disabled={!props.newProducerTitle.trim() || props.producerDuplicate} onClick={props.onCreateProducer}>
+          <Button
+            variant="outlined"
+            disabled={!props.newProducerTitle.trim() || props.producerDuplicate || props.producerTitleInvalid}
+            onClick={props.onCreateProducer}
+          >
             Добавить производителя
           </Button>
 
@@ -72,12 +95,22 @@ export function DictionariesCard(props: DictionariesCardProps) {
                 {...params}
                 size="small"
                 label="Новый сорт"
-                helperText={props.gradeDuplicate ? "Сорт с таким названием уже существует." : " "}
-                error={props.gradeDuplicate}
+                helperText={
+                  props.gradeDuplicate
+                    ? "Сорт с таким названием уже существует."
+                    : props.gradeTitleInvalid
+                      ? "Минимум 4 символа (максимум 255)."
+                      : " "
+                }
+                error={props.gradeDuplicate || props.gradeTitleInvalid}
               />
             )}
           />
-          <Button variant="outlined" disabled={!props.newGradeTitle.trim() || props.gradeDuplicate} onClick={props.onCreateGrade}>
+          <Button
+            variant="outlined"
+            disabled={!props.newGradeTitle.trim() || props.gradeDuplicate || props.gradeTitleInvalid}
+            onClick={props.onCreateGrade}
+          >
             Добавить сорт
           </Button>
         </Stack>

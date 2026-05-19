@@ -28,7 +28,7 @@ export function StoreCreateCard(props: StoreCreateCardProps) {
             label="Название"
             value={props.title}
             error={props.titleError}
-            helperText={props.titleError ? "Введите название магазина." : " "}
+            helperText={props.titleError ? "Минимум 4 символа (максимум 255)." : " "}
             onChange={(event) => props.onTitleChange(event.target.value)}
           />
           <TextField
@@ -36,7 +36,7 @@ export function StoreCreateCard(props: StoreCreateCardProps) {
             label="Адрес"
             value={props.address}
             error={props.addressError}
-            helperText={props.addressError ? "Введите адрес магазина." : " "}
+            helperText={props.addressError ? "Минимум 4 символа (максимум 500)." : " "}
             onChange={(event) => props.onAddressChange(event.target.value)}
           />
           <TextField
@@ -52,7 +52,7 @@ export function StoreCreateCard(props: StoreCreateCardProps) {
             label="Телефон (необязательно)"
             value={props.phone}
             error={props.phoneError}
-            helperText={props.phoneError ? "Допустимы цифры, +, пробелы, скобки, дефисы." : " "}
+            helperText={props.phoneError ? "Введите 11 цифр (например: 89261234567)." : " "}
             onChange={(event) => props.onPhoneChange(event.target.value)}
           />
           <Button variant="contained" onClick={props.onCreate} disabled={!props.canCreate}>

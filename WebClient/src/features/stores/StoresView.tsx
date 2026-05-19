@@ -48,14 +48,17 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
   const normalizedStoreAddress = storeForm.address.trim();
   const normalizedStoreInn = storeForm.inn.trim();
   const normalizedStorePhone = storeForm.phone.trim();
+  const storeTitleLengthOk = normalizedStoreTitle.length >= 4 && normalizedStoreTitle.length <= 255;
+  const storeAddressLengthOk = normalizedStoreAddress.length >= 4 && normalizedStoreAddress.length <= 500;
   const innIsValid = /^\d{10}(\d{2})?$/.test(normalizedStoreInn);
-  const phoneIsValid = normalizedStorePhone.length === 0 || /^\+?[0-9()\-\s]{6,20}$/.test(normalizedStorePhone);
+  const phoneIsValid = normalizedStorePhone.length === 0 || /^\d{11}$/.test(normalizedStorePhone);
   const storeFormIsValid =
-    normalizedStoreTitle.length > 0 &&
-    normalizedStoreAddress.length > 0 &&
+    storeTitleLengthOk &&
+    storeAddressLengthOk &&
     innIsValid &&
     phoneIsValid;
   const normalizedGroupTitle = groupTitle.trim().toLowerCase();
+  const groupTitleLengthOk = groupTitle.trim().length >= 4 && groupTitle.trim().length <= 255;
   const isDuplicateGroupTitle =
     normalizedGroupTitle.length > 0 &&
     groups.some((group) => group.title.trim().toLowerCase() === normalizedGroupTitle);
@@ -107,12 +110,20 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
       setError("Нужны название, адрес и ИНН магазина.");
       return;
     }
+    if (!storeTitleLengthOk) {
+      setError("Название магазина должно быть от 4 до 255 символов.");
+      return;
+    }
+    if (!storeAddressLengthOk) {
+      setError("Адрес магазина должен быть от 4 до 500 символов.");
+      return;
+    }
     if (!innIsValid) {
       setError("ИНН должен содержать 10 или 12 цифр.");
       return;
     }
     if (!phoneIsValid) {
-      setError("Телефон содержит недопустимые символы.");
+      setError("Телефон должен содержать ровно 11 цифр (без +, пробелов и скобок).");
       return;
     }
 
@@ -136,6 +147,10 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
   const handleCreateGroup = async () => {
     if (!activeStoreId || !groupTitle.trim()) {
       setError("Нужны выбранный магазин и название отдела.");
+      return;
+    }
+    if (!groupTitleLengthOk) {
+      setError("Название отдела должно быть от 4 до 255 символов.");
       return;
     }
     if (isDuplicateGroupTitle) {
@@ -175,6 +190,10 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
       let groupId = inventoryForm.group?.id ?? null;
       const typedGroupTitle = inventoryForm.groupInput.trim();
       if (!groupId && typedGroupTitle) {
+        if (typedGroupTitle.length < 4 || typedGroupTitle.length > 255) {
+          setError("Название отдела должно быть от 4 до 255 символов.");
+          return;
+        }
         const existing = groups.find((group) => group.title.trim().toLowerCase() === typedGroupTitle.toLowerCase());
         if (existing) {
           groupId = existing.id;
@@ -211,8 +230,8 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
             address={storeForm.address}
             inn={storeForm.inn}
             phone={storeForm.phone}
-            titleError={!normalizedStoreTitle && storeForm.title.length > 0}
-            addressError={!normalizedStoreAddress && storeForm.address.length > 0}
+            titleError={storeForm.title.length > 0 && !storeTitleLengthOk}
+            addressError={storeForm.address.length > 0 && !storeAddressLengthOk}
             innError={storeForm.inn.length > 0 && !innIsValid}
             phoneError={storeForm.phone.length > 0 && !phoneIsValid}
             onTitleChange={(value) => setStoreForm((prev) => ({ ...prev, title: value }))}
@@ -242,6 +261,7 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
             canUseStoreScopedFeatures={canUseStoreScopedFeatures}
             groupTitle={groupTitle}
             isDuplicateGroupTitle={isDuplicateGroupTitle}
+            isGroupTitleInvalid={groupTitle.length > 0 && !groupTitleLengthOk}
             groups={groups}
             onGroupTitleChange={setGroupTitle}
             onCreateGroup={handleCreateGroup}

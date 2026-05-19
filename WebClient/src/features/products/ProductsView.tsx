@@ -28,6 +28,11 @@ import { ProductCreateCard } from "./components/ProductCreateCard";
 const SEARCH_LIMIT = 20;
 const DICTIONARY_LIMIT = 500;
 const PRODUCT_PAGE_SIZE_OPTIONS = [10, 20, 30];
+const TITLE_MIN_LEN = 4;
+const TITLE_MAX_LEN = 32;
+const IMAGE_URL_MAX_LEN = 128;
+const DICT_TITLE_MAX_LEN = 32;
+const METRICS_MAX = 1_000_000;
 
 function getProductImage(url?: string | null): string {
   return url?.trim() ? url : "https://placehold.co/96x96?text=Нет+Фото";
@@ -79,6 +84,19 @@ export function ProductsView({ onProductsChanged }: ProductsViewProps) {
   const [categoryTitleSuggestions, setCategoryTitleSuggestions] = useState<CategoryDto[]>([]);
   const [producerTitleSuggestions, setProducerTitleSuggestions] = useState<ProducerDto[]>([]);
   const [gradeTitleSuggestions, setGradeTitleSuggestions] = useState<GradeDto[]>([]);
+
+  const normalizedNewCategoryTitle = newCategoryTitle.trim();
+  const normalizedNewProducerTitle = newProducerTitle.trim();
+  const normalizedNewGradeTitle = newGradeTitle.trim();
+  const categoryTitleInvalid =
+    normalizedNewCategoryTitle.length > 0 &&
+    (normalizedNewCategoryTitle.length < TITLE_MIN_LEN || normalizedNewCategoryTitle.length > TITLE_MAX_LEN);
+  const producerTitleInvalid =
+    normalizedNewProducerTitle.length > 0 &&
+    (normalizedNewProducerTitle.length < TITLE_MIN_LEN || normalizedNewProducerTitle.length > TITLE_MAX_LEN);
+  const gradeTitleInvalid =
+    normalizedNewGradeTitle.length > 0 &&
+    (normalizedNewGradeTitle.length < TITLE_MIN_LEN || normalizedNewGradeTitle.length > TITLE_MAX_LEN);
 
   const [form, setForm] = useState({
     title: "",
@@ -317,6 +335,61 @@ export function ProductsView({ onProductsChanged }: ProductsViewProps) {
     [gradeQuery, form.grade, grades],
   );
 
+  const normalizedProductTitle = form.title.trim();
+  const normalizedProductImageUrl = form.imageUrl.trim();
+  const normalizedCategoryInput = categoryQuery.trim();
+  const normalizedProducerInput = producerQuery.trim();
+  const normalizedGradeInput = gradeQuery.trim();
+
+  const productTitleInvalid =
+    normalizedProductTitle.length > 0 && (normalizedProductTitle.length < TITLE_MIN_LEN || normalizedProductTitle.length > TITLE_MAX_LEN);
+  const productImageUrlInvalid =
+    normalizedProductImageUrl.length > 0 &&
+    (normalizedProductImageUrl.length < TITLE_MIN_LEN || normalizedProductImageUrl.length > IMAGE_URL_MAX_LEN);
+
+  const categoryInputInvalid =
+    !form.category &&
+    normalizedCategoryInput.length > 0 &&
+    (normalizedCategoryInput.length < TITLE_MIN_LEN || normalizedCategoryInput.length > DICT_TITLE_MAX_LEN);
+  const producerInputInvalid =
+    !form.producer &&
+    normalizedProducerInput.length > 0 &&
+    (normalizedProducerInput.length < TITLE_MIN_LEN || normalizedProducerInput.length > DICT_TITLE_MAX_LEN);
+  const gradeInputInvalid =
+    !form.grade &&
+    normalizedGradeInput.length > 0 &&
+    (normalizedGradeInput.length < TITLE_MIN_LEN || normalizedGradeInput.length > DICT_TITLE_MAX_LEN);
+
+  const parseOptionalInt = (value: string): number | null => {
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    const n = Number(trimmed);
+    if (!Number.isFinite(n) || !Number.isInteger(n)) return NaN;
+    return n;
+  };
+
+  const weightParsed = parseOptionalInt(form.weightG);
+  const volumeParsed = parseOptionalInt(form.volumeMl);
+  const weightInvalid =
+    form.weightG.trim().length > 0 && (Number.isNaN(weightParsed) || weightParsed! < 0 || weightParsed! > METRICS_MAX);
+  const volumeInvalid =
+    form.volumeMl.trim().length > 0 && (Number.isNaN(volumeParsed) || volumeParsed! < 0 || volumeParsed! > METRICS_MAX);
+
+  const categoryMissing = !form.category && normalizedCategoryInput.length === 0;
+  const producerMissing = !form.producer && normalizedProducerInput.length === 0;
+
+  const canCreateProduct =
+    normalizedProductTitle.length >= TITLE_MIN_LEN &&
+    !productTitleInvalid &&
+    !productImageUrlInvalid &&
+    !categoryMissing &&
+    !producerMissing &&
+    !categoryInputInvalid &&
+    !producerInputInvalid &&
+    !gradeInputInvalid &&
+    !weightInvalid &&
+    !volumeInvalid;
+
   const checkDuplicateBeforeCreate = async (
     findItems: (value: string) => Promise<Array<{ title: string }>>,
     title: string,
@@ -339,6 +412,14 @@ export function ProductsView({ onProductsChanged }: ProductsViewProps) {
   ) => {
     const trimmed = title.trim();
     if (!trimmed) return;
+    if (trimmed.length < TITLE_MIN_LEN) {
+      setError(`${entityTitle}: минимум ${TITLE_MIN_LEN} символа.`);
+      return;
+    }
+    if (trimmed.length > DICT_TITLE_MAX_LEN) {
+      setError(`${entityTitle}: название должно быть не длиннее ${DICT_TITLE_MAX_LEN} символов.`);
+      return;
+    }
     setError(null);
     try {
       const hasDuplicate = await checkDuplicateBeforeCreate(findItems, trimmed, entityTitle);
@@ -352,15 +433,43 @@ export function ProductsView({ onProductsChanged }: ProductsViewProps) {
   };
 
   const handleCreateProduct = async () => {
-    if (!form.title.trim() || (!form.category && !categoryQuery.trim()) || (!form.producer && !producerQuery.trim())) {
+    if (!normalizedProductTitle || categoryMissing || producerMissing) {
       setError("Для товара обязательны название, категория и производитель (выберите или введите).");
+      return;
+    }
+    if (productTitleInvalid) {
+      setError(`Название товара: от ${TITLE_MIN_LEN} до ${TITLE_MAX_LEN} символов.`);
+      return;
+    }
+    if (productImageUrlInvalid) {
+      setError(`URL изображения: от ${TITLE_MIN_LEN} до ${IMAGE_URL_MAX_LEN} символов (или пусто).`);
+      return;
+    }
+    if (categoryInputInvalid) {
+      setError(`Категория: от ${TITLE_MIN_LEN} до ${DICT_TITLE_MAX_LEN} символов.`);
+      return;
+    }
+    if (producerInputInvalid) {
+      setError(`Производитель: от ${TITLE_MIN_LEN} до ${DICT_TITLE_MAX_LEN} символов.`);
+      return;
+    }
+    if (gradeInputInvalid) {
+      setError(`Сорт: от ${TITLE_MIN_LEN} до ${DICT_TITLE_MAX_LEN} символов.`);
+      return;
+    }
+    if (weightInvalid) {
+      setError(`Вес: целое число от 0 до ${METRICS_MAX}.`);
+      return;
+    }
+    if (volumeInvalid) {
+      setError(`Объем: целое число от 0 до ${METRICS_MAX}.`);
       return;
     }
     setError(null);
     try {
-      const categoryInput = categoryQuery.trim();
-      const producerInput = producerQuery.trim();
-      const gradeInput = gradeQuery.trim();
+      const categoryInput = normalizedCategoryInput;
+      const producerInput = normalizedProducerInput;
+      const gradeInput = normalizedGradeInput;
 
       let categoryId = form.category?.id ?? findExactTitleMatch(categories, categoryInput)?.id;
       if (!categoryId) {
@@ -384,13 +493,13 @@ export function ProductsView({ onProductsChanged }: ProductsViewProps) {
       }
 
       await groceryApi.createProduct({
-        title: form.title.trim(),
-        imageUrl: form.imageUrl.trim() || undefined,
+        title: normalizedProductTitle,
+        imageUrl: normalizedProductImageUrl || undefined,
         categoryId,
         producerId,
         gradeId,
-        weightG: form.weightG ? Number(form.weightG) : null,
-        volumeMl: form.volumeMl ? Number(form.volumeMl) : null,
+        weightG: weightParsed,
+        volumeMl: volumeParsed,
       });
       setForm({
         title: "",
@@ -426,6 +535,9 @@ export function ProductsView({ onProductsChanged }: ProductsViewProps) {
             categoryDuplicate={categoryDuplicate}
             producerDuplicate={producerDuplicate}
             gradeDuplicate={gradeDuplicate}
+            categoryTitleInvalid={categoryTitleInvalid}
+            producerTitleInvalid={producerTitleInvalid}
+            gradeTitleInvalid={gradeTitleInvalid}
             categorySuggestions={categoryTitleSuggestions.map((item) => item.title)}
             producerSuggestions={producerTitleSuggestions.map((item) => item.title)}
             gradeSuggestions={gradeTitleSuggestions.map((item) => item.title)}
@@ -477,6 +589,14 @@ export function ProductsView({ onProductsChanged }: ProductsViewProps) {
             categoryWillBeCreated={categoryWillBeCreated}
             producerWillBeCreated={producerWillBeCreated}
             gradeWillBeCreated={gradeWillBeCreated}
+            titleError={productTitleInvalid}
+            imageUrlError={productImageUrlInvalid}
+            categoryError={categoryMissing || categoryInputInvalid}
+            producerError={producerMissing || producerInputInvalid}
+            gradeError={gradeInputInvalid}
+            weightError={weightInvalid}
+            volumeError={volumeInvalid}
+            canCreate={canCreateProduct}
             onFormChange={setForm}
             onCategoryQueryChange={(value, reason) => {
               if (reason === "reset" && !value) return;

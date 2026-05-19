@@ -25,6 +25,14 @@ interface ProductCreateCardProps {
   categoryWillBeCreated: boolean;
   producerWillBeCreated: boolean;
   gradeWillBeCreated: boolean;
+  titleError: boolean;
+  imageUrlError: boolean;
+  categoryError: boolean;
+  producerError: boolean;
+  gradeError: boolean;
+  weightError: boolean;
+  volumeError: boolean;
+  canCreate: boolean;
   onFormChange: (updater: (prev: ProductFormState) => ProductFormState) => void;
   onCategoryQueryChange: (value: string, reason: string) => void;
   onProducerQueryChange: (value: string, reason: string) => void;
@@ -42,12 +50,16 @@ export function ProductCreateCard(props: ProductCreateCardProps) {
             size="small"
             label="Название"
             value={props.form.title}
+            error={props.titleError}
+            helperText={props.titleError ? "От 4 до 32 символов." : " "}
             onChange={(event) => props.onFormChange((prev) => ({ ...prev, title: event.target.value }))}
           />
           <TextField
             size="small"
             label="URL изображения (необязательно)"
             value={props.form.imageUrl}
+            error={props.imageUrlError}
+            helperText={props.imageUrlError ? "От 4 до 128 символов (или пусто)." : " "}
             onChange={(event) => props.onFormChange((prev) => ({ ...prev, imageUrl: event.target.value }))}
           />
           <Grid container spacing={1}>
@@ -64,7 +76,19 @@ export function ProductCreateCard(props: ProductCreateCardProps) {
                 getOptionLabel={(option) => option.title}
                 isOptionEqualToValue={(option, value) => option.id === value.id}
                 renderInput={(params) => (
-                  <TextField {...params} size="small" label="Категория" helperText={props.categoryWillBeCreated ? "Будет создана новая категория." : " "} />
+                  <TextField
+                    {...params}
+                    size="small"
+                    label="Категория"
+                    error={props.categoryError}
+                    helperText={
+                      props.categoryError
+                        ? "Выберите или введите: от 4 до 32 символов."
+                        : props.categoryWillBeCreated
+                          ? "Будет создана новая категория."
+                          : " "
+                    }
+                  />
                 )}
               />
             </Grid>
@@ -81,7 +105,19 @@ export function ProductCreateCard(props: ProductCreateCardProps) {
                 getOptionLabel={(option) => option.title}
                 isOptionEqualToValue={(option, value) => option.id === value.id}
                 renderInput={(params) => (
-                  <TextField {...params} size="small" label="Производитель" helperText={props.producerWillBeCreated ? "Будет создан новый производитель." : " "} />
+                  <TextField
+                    {...params}
+                    size="small"
+                    label="Производитель"
+                    error={props.producerError}
+                    helperText={
+                      props.producerError
+                        ? "Выберите или введите: от 4 до 32 символов."
+                        : props.producerWillBeCreated
+                          ? "Будет создан новый производитель."
+                          : " "
+                    }
+                  />
                 )}
               />
             </Grid>
@@ -98,7 +134,19 @@ export function ProductCreateCard(props: ProductCreateCardProps) {
                 getOptionLabel={(option) => option.title}
                 isOptionEqualToValue={(option, value) => option.id === value.id}
                 renderInput={(params) => (
-                  <TextField {...params} size="small" label="Сорт (необязательно)" helperText={props.gradeWillBeCreated ? "Будет создан новый сорт." : " "} />
+                  <TextField
+                    {...params}
+                    size="small"
+                    label="Сорт (необязательно)"
+                    error={props.gradeError}
+                    helperText={
+                      props.gradeError
+                        ? "От 4 до 32 символов (или пусто)."
+                        : props.gradeWillBeCreated
+                          ? "Будет создан новый сорт."
+                          : " "
+                    }
+                  />
                 )}
               />
             </Grid>
@@ -111,6 +159,8 @@ export function ProductCreateCard(props: ProductCreateCardProps) {
                 type="number"
                 label="Вес, г (необязательно)"
                 value={props.form.weightG}
+                error={props.weightError}
+                helperText={props.weightError ? "Целое число от 0 до 1000000." : " "}
                 onChange={(event) => props.onFormChange((prev) => ({ ...prev, weightG: event.target.value }))}
               />
             </Grid>
@@ -121,11 +171,13 @@ export function ProductCreateCard(props: ProductCreateCardProps) {
                 type="number"
                 label="Объем, мл (необязательно)"
                 value={props.form.volumeMl}
+                error={props.volumeError}
+                helperText={props.volumeError ? "Целое число от 0 до 1000000." : " "}
                 onChange={(event) => props.onFormChange((prev) => ({ ...prev, volumeMl: event.target.value }))}
               />
             </Grid>
           </Grid>
-          <Button variant="contained" onClick={props.onCreateProduct}>
+          <Button variant="contained" onClick={props.onCreateProduct} disabled={!props.canCreate}>
             Создать товар
           </Button>
         </Stack>

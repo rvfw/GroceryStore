@@ -36,19 +36,12 @@ function normalizeApiErrorMessage(payload: unknown, status: number): string {
     if (lower.includes("product was not found")) return "Товар не найден.";
     if (lower.includes("stock item was not found")) return "Позиция инвентаря не найдена.";
     if (lower.includes("group with this title already exists")) return "Отдел с таким названием уже существует.";
+    if (lower.includes("store with this inn already exists")) return "Магазин с таким ИНН уже существует.";
     if (lower.includes("already exists")) return "Запись с таким названием уже существует.";
     if (lower.includes("must be less than or equal")) return "Дата \"С\" должна быть меньше или равна дате \"По\".";
 
     return normalized;
   };
-
-  if (typeof data.title === "string" && data.title.trim()) {
-    return translateError(data.title);
-  }
-
-  if (typeof data.detail === "string" && data.detail.trim()) {
-    return translateError(data.detail);
-  }
 
   const errors = data.errors;
   if (Array.isArray(errors) && errors.length > 0) {
@@ -76,6 +69,36 @@ function normalizeApiErrorMessage(payload: unknown, status: number): string {
     }
   }
 
+  // RFC 7807 / ASP.NET ValidationProblemDetails style:
+  // { errors: { field: ["msg1", "msg2"], ... } }
+  if (errors && typeof errors === "object" && !Array.isArray(errors)) {
+    const dict = errors as Record<string, unknown>;
+    const parsed = Object.entries(dict)
+      .flatMap(([key, value]) => {
+        if (Array.isArray(value)) {
+          return value
+            .filter((v) => typeof v === "string" && v.trim().length > 0)
+            .map((msg) => `${key}: ${msg}`);
+        }
+        if (typeof value === "string" && value.trim()) return [`${key}: ${value}`];
+        return [];
+      })
+      .map(translateError);
+    if (parsed.length > 0) {
+      // ASP.NET обычно возвращает общий title "One or more validation errors occurred.".
+      // Для UX лучше показать хотя бы первую конкретную ошибку.
+      return parsed[0]!;
+    }
+  }
+
+  if (typeof data.detail === "string" && data.detail.trim()) {
+    return translateError(data.detail);
+  }
+
+  if (typeof data.title === "string" && data.title.trim()) {
+    return translateError(data.title);
+  }
+
   return `Ошибка запроса. Код: ${status}`;
 }
 
@@ -90,8 +113,9 @@ export async function apiRequest<TResponse, TBody = undefined>(
     body: body ? JSON.stringify(body) : undefined,
   });
 
-  const isJson = response.headers.get("content-type")?.includes("application/json") ?? false;
-  const payload = isJson ? await response.json() : null;
+  const contentType = response.headers.get("content-type") ?? "";
+  const isJson = contentType.toLowerCase().includes("json");
+  const payload = isJson ? await response.json() : await response.text().catch(() => null);
 
   if (!response.ok) {
     const details = payload && typeof payload === "object" ? payload : undefined;

@@ -5,6 +5,7 @@ interface GroupsCardProps {
   canUseStoreScopedFeatures: boolean;
   groupTitle: string;
   isDuplicateGroupTitle: boolean;
+  isGroupTitleInvalid: boolean;
   groups: GroupDto[];
   onGroupTitleChange: (value: string) => void;
   onCreateGroup: () => void;
@@ -21,14 +22,22 @@ export function GroupsCard(props: GroupsCardProps) {
             label="Название отдела"
             disabled={!props.canUseStoreScopedFeatures}
             value={props.groupTitle}
-            error={props.isDuplicateGroupTitle}
-            helperText={props.isDuplicateGroupTitle ? "Отдел с таким названием уже существует." : " "}
+            error={props.isDuplicateGroupTitle || props.isGroupTitleInvalid}
+            helperText={
+              props.isDuplicateGroupTitle
+                ? "Отдел с таким названием уже существует."
+                : props.isGroupTitleInvalid
+                  ? "Минимум 4 символа (максимум 255)."
+                  : " "
+            }
             onChange={(event) => props.onGroupTitleChange(event.target.value)}
           />
           <Button
             variant="outlined"
             onClick={props.onCreateGroup}
-            disabled={!props.canUseStoreScopedFeatures || !props.groupTitle.trim() || props.isDuplicateGroupTitle}
+            disabled={
+              !props.canUseStoreScopedFeatures || !props.groupTitle.trim() || props.isDuplicateGroupTitle || props.isGroupTitleInvalid
+            }
           >
             Добавить отдел
           </Button>
