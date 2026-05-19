@@ -17,32 +17,26 @@ namespace GroceryStoreApi.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.2")
+                .HasAnnotation("ProductVersion", "9.0.0")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
-            NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("GroceryStoreApi.Models.Category", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
+                        .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
-                        .HasColumnName("title");
+                        .HasColumnType("text");
 
-                    b.HasKey("Id")
-                        .HasName("pk_categories");
+                    b.HasKey("Id");
 
-                    b.HasIndex("Title")
-                        .HasDatabaseName("ix_categories_title");
+                    b.HasIndex("Title");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Title"), "GIN");
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Title"), new[] { "gin_trgm_ops" });
@@ -54,46 +48,33 @@ namespace GroceryStoreApi.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
+                        .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<DateOnly>("Date")
-                        .HasColumnType("date")
-                        .HasColumnName("date");
+                        .HasColumnType("date");
 
                     b.Property<int?>("GroupId")
-                        .HasColumnType("integer")
-                        .HasColumnName("group_id");
+                        .HasColumnType("integer");
 
                     b.Property<int>("ProductId")
-                        .HasColumnType("integer")
-                        .HasColumnName("product_id");
+                        .HasColumnType("integer");
 
                     b.Property<int>("Quantity")
-                        .HasColumnType("integer")
-                        .HasColumnName("quantity");
+                        .HasColumnType("integer");
 
                     b.Property<int>("StoreId")
-                        .HasColumnType("integer")
-                        .HasColumnName("store_id");
+                        .HasColumnType("integer");
 
                     b.Property<decimal>("UnitCost")
-                        .HasColumnType("decimal(18,2)")
-                        .HasColumnName("unit_cost");
+                        .HasColumnType("decimal(18,2)");
 
-                    b.HasKey("Id")
-                        .HasName("pk_daily_loss");
+                    b.HasKey("Id");
 
-                    b.HasIndex("GroupId")
-                        .HasDatabaseName("ix_daily_loss_group_id");
+                    b.HasIndex("ProductId");
 
-                    b.HasIndex("ProductId")
-                        .HasDatabaseName("ix_daily_loss_product_id");
-
-                    b.HasIndex("StoreId", "Date")
-                        .HasDatabaseName("ix_daily_loss_store_id_date");
+                    b.HasIndex("StoreId", "Date");
 
                     b.ToTable("daily_loss", (string)null);
                 });
@@ -102,46 +83,33 @@ namespace GroceryStoreApi.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
+                        .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<decimal>("Cost")
-                        .HasColumnType("decimal(18,2)")
-                        .HasColumnName("cost");
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<DateOnly>("Date")
-                        .HasColumnType("date")
-                        .HasColumnName("date");
+                        .HasColumnType("date");
 
                     b.Property<int?>("GroupId")
-                        .HasColumnType("integer")
-                        .HasColumnName("group_id");
+                        .HasColumnType("integer");
 
                     b.Property<int>("ProductId")
-                        .HasColumnType("integer")
-                        .HasColumnName("product_id");
+                        .HasColumnType("integer");
 
                     b.Property<int>("Quantity")
-                        .HasColumnType("integer")
-                        .HasColumnName("quantity");
+                        .HasColumnType("integer");
 
                     b.Property<int>("StoreId")
-                        .HasColumnType("integer")
-                        .HasColumnName("store_id");
+                        .HasColumnType("integer");
 
-                    b.HasKey("Id")
-                        .HasName("pk_daily_receipts");
+                    b.HasKey("Id");
 
-                    b.HasIndex("GroupId")
-                        .HasDatabaseName("ix_daily_receipts_group_id");
+                    b.HasIndex("ProductId");
 
-                    b.HasIndex("ProductId")
-                        .HasDatabaseName("ix_daily_receipts_product_id");
-
-                    b.HasIndex("StoreId", "Date")
-                        .HasDatabaseName("ix_daily_receipts_store_id_date");
+                    b.HasIndex("StoreId", "Date");
 
                     b.ToTable("daily_receipts", (string)null);
                 });
@@ -150,50 +118,36 @@ namespace GroceryStoreApi.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
+                        .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<DateOnly>("Date")
-                        .HasColumnType("date")
-                        .HasColumnName("date");
+                        .HasColumnType("date");
 
                     b.Property<int?>("GroupId")
-                        .HasColumnType("integer")
-                        .HasColumnName("group_id");
+                        .HasColumnType("integer");
 
                     b.Property<int>("ProductId")
-                        .HasColumnType("integer")
-                        .HasColumnName("product_id");
+                        .HasColumnType("integer");
 
                     b.Property<int>("Quantity")
-                        .HasColumnType("integer")
-                        .HasColumnName("quantity");
+                        .HasColumnType("integer");
 
                     b.Property<int>("StoreId")
-                        .HasColumnType("integer")
-                        .HasColumnName("store_id");
+                        .HasColumnType("integer");
 
                     b.Property<decimal>("UnitCost")
-                        .HasColumnType("decimal(18,2)")
-                        .HasColumnName("unit_cost");
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal>("UnitPrice")
-                        .HasColumnType("decimal(18,2)")
-                        .HasColumnName("unit_price");
+                        .HasColumnType("decimal(18,2)");
 
-                    b.HasKey("Id")
-                        .HasName("pk_daily_sales");
+                    b.HasKey("Id");
 
-                    b.HasIndex("GroupId")
-                        .HasDatabaseName("ix_daily_sales_group_id");
+                    b.HasIndex("ProductId", "Date");
 
-                    b.HasIndex("ProductId", "Date")
-                        .HasDatabaseName("ix_daily_sales_product_id_date");
-
-                    b.HasIndex("StoreId", "Date")
-                        .HasDatabaseName("ix_daily_sales_store_id_date");
+                    b.HasIndex("StoreId", "Date");
 
                     b.ToTable("daily_sales", (string)null);
                 });
@@ -202,22 +156,17 @@ namespace GroceryStoreApi.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
+                        .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
-                        .HasColumnName("title");
+                        .HasColumnType("text");
 
-                    b.HasKey("Id")
-                        .HasName("pk_grades");
+                    b.HasKey("Id");
 
-                    b.HasIndex("Title")
-                        .HasDatabaseName("ix_grades_title");
+                    b.HasIndex("Title");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Title"), "GIN");
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Title"), new[] { "gin_trgm_ops" });
@@ -229,29 +178,22 @@ namespace GroceryStoreApi.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
+                        .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<int>("StoreId")
-                        .HasColumnType("integer")
-                        .HasColumnName("store_id");
+                        .HasColumnType("integer");
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
-                        .HasColumnName("title");
+                        .HasColumnType("text");
 
-                    b.HasKey("Id")
-                        .HasName("pk_groups");
+                    b.HasKey("Id");
 
-                    b.HasIndex("StoreId")
-                        .HasDatabaseName("ix_groups_store_id");
+                    b.HasIndex("StoreId");
 
-                    b.HasIndex("Title")
-                        .HasDatabaseName("ix_groups_title");
+                    b.HasIndex("Title");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Title"), "GIN");
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Title"), new[] { "gin_trgm_ops" });
@@ -263,22 +205,17 @@ namespace GroceryStoreApi.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
+                        .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
-                        .HasColumnName("title");
+                        .HasColumnType("text");
 
-                    b.HasKey("Id")
-                        .HasName("pk_producers");
+                    b.HasKey("Id");
 
-                    b.HasIndex("Title")
-                        .HasDatabaseName("ix_producers_title");
+                    b.HasIndex("Title");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Title"), "GIN");
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Title"), new[] { "gin_trgm_ops" });
@@ -290,33 +227,25 @@ namespace GroceryStoreApi.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
+                        .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<int>("CategoryId")
-                        .HasColumnType("integer")
-                        .HasColumnName("category_id");
+                        .HasColumnType("integer");
 
                     b.Property<int?>("GradeId")
-                        .HasColumnType("integer")
-                        .HasColumnName("grade_id");
+                        .HasColumnType("integer");
 
                     b.Property<string>("ImageUrl")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasColumnName("image_url");
+                        .HasColumnType("text");
 
                     b.Property<int>("ProducerId")
-                        .HasColumnType("integer")
-                        .HasColumnName("producer_id");
+                        .HasColumnType("integer");
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
-                        .HasColumnName("title");
+                        .HasColumnType("text");
 
                     b.Property<int?>("VolumeMl")
                         .HasColumnType("integer")
@@ -326,20 +255,15 @@ namespace GroceryStoreApi.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("weight_g");
 
-                    b.HasKey("Id")
-                        .HasName("pk_products");
+                    b.HasKey("Id");
 
-                    b.HasIndex("CategoryId")
-                        .HasDatabaseName("ix_products_category_id");
+                    b.HasIndex("CategoryId");
 
-                    b.HasIndex("GradeId")
-                        .HasDatabaseName("ix_products_grade_id");
+                    b.HasIndex("GradeId");
 
-                    b.HasIndex("ProducerId")
-                        .HasDatabaseName("ix_products_producer_id");
+                    b.HasIndex("ProducerId");
 
-                    b.HasIndex("Title")
-                        .HasDatabaseName("ix_products_title");
+                    b.HasIndex("Title");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Title"), "GIN");
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Title"), new[] { "gin_trgm_ops" });
@@ -356,46 +280,35 @@ namespace GroceryStoreApi.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
+                        .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<decimal>("Cost")
-                        .HasColumnType("decimal(18,2)")
-                        .HasColumnName("cost");
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<int>("Count")
-                        .HasColumnType("integer")
-                        .HasColumnName("count");
+                        .HasColumnType("integer");
 
                     b.Property<int?>("GroupId")
-                        .HasColumnType("integer")
-                        .HasColumnName("group_id");
+                        .HasColumnType("integer");
 
                     b.Property<int>("ProductId")
-                        .HasColumnType("integer")
-                        .HasColumnName("product_id");
+                        .HasColumnType("integer");
 
                     b.Property<int>("StoreId")
-                        .HasColumnType("integer")
-                        .HasColumnName("store_id");
+                        .HasColumnType("integer");
 
-                    b.HasKey("Id")
-                        .HasName("pk_stock_items");
+                    b.HasKey("Id");
 
-                    b.HasIndex("GroupId")
-                        .HasDatabaseName("ix_stock_items_group_id");
+                    b.HasIndex("GroupId");
 
-                    b.HasIndex("ProductId")
-                        .HasDatabaseName("ix_stock_items_product_id");
+                    b.HasIndex("ProductId");
 
-                    b.HasIndex("StoreId")
-                        .HasDatabaseName("ix_stock_items_store_id");
+                    b.HasIndex("StoreId");
 
                     b.HasIndex("StoreId", "ProductId", "GroupId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_stock_items_store_id_product_id_group_id");
+                        .IsUnique();
 
                     b.ToTable("stock_items", null, t =>
                         {
@@ -409,43 +322,31 @@ namespace GroceryStoreApi.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
+                        .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Address")
                         .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasColumnName("address");
+                        .HasColumnType("text");
 
                     b.Property<string>("Inn")
                         .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("inn");
+                        .HasColumnType("text");
 
                     b.Property<string>("Phone")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("phone");
+                        .HasColumnType("text");
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
-                        .HasColumnName("title");
+                        .HasColumnType("text");
 
-                    b.HasKey("Id")
-                        .HasName("pk_stores");
+                    b.HasKey("Id");
 
                     b.HasIndex("Inn")
-                        .IsUnique()
-                        .HasDatabaseName("ix_stores_inn");
+                        .IsUnique();
 
-                    b.HasIndex("Title")
-                        .HasDatabaseName("ix_stores_title");
+                    b.HasIndex("Title");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Title"), "GIN");
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Title"), new[] { "gin_trgm_ops" });
@@ -455,11 +356,6 @@ namespace GroceryStoreApi.Migrations
 
             modelBuilder.Entity("GroceryStoreApi.Models.DailyLoss", b =>
                 {
-                    b.HasOne("GroceryStoreApi.Models.Group", "Group")
-                        .WithMany()
-                        .HasForeignKey("GroupId")
-                        .HasConstraintName("fk_daily_loss_groups_group_id");
-
                     b.HasOne("GroceryStoreApi.Models.Product", "Product")
                         .WithMany()
                         .HasForeignKey("ProductId")
@@ -467,18 +363,18 @@ namespace GroceryStoreApi.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_daily_loss_products_product_id");
 
-                    b.Navigation("Group");
+                    b.HasOne("GroceryStoreApi.Models.Store", null)
+                        .WithMany()
+                        .HasForeignKey("StoreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_daily_loss_stores_store_id");
 
                     b.Navigation("Product");
                 });
 
             modelBuilder.Entity("GroceryStoreApi.Models.DailyReceipt", b =>
                 {
-                    b.HasOne("GroceryStoreApi.Models.Group", "Group")
-                        .WithMany()
-                        .HasForeignKey("GroupId")
-                        .HasConstraintName("fk_daily_receipts_groups_group_id");
-
                     b.HasOne("GroceryStoreApi.Models.Product", "Product")
                         .WithMany()
                         .HasForeignKey("ProductId")
@@ -486,18 +382,18 @@ namespace GroceryStoreApi.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_daily_receipts_products_product_id");
 
-                    b.Navigation("Group");
+                    b.HasOne("GroceryStoreApi.Models.Store", null)
+                        .WithMany()
+                        .HasForeignKey("StoreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_daily_receipts_stores_store_id");
 
                     b.Navigation("Product");
                 });
 
             modelBuilder.Entity("GroceryStoreApi.Models.DailySale", b =>
                 {
-                    b.HasOne("GroceryStoreApi.Models.Group", "Group")
-                        .WithMany()
-                        .HasForeignKey("GroupId")
-                        .HasConstraintName("fk_daily_sales_groups_group_id");
-
                     b.HasOne("GroceryStoreApi.Models.Product", "Product")
                         .WithMany()
                         .HasForeignKey("ProductId")
@@ -511,8 +407,6 @@ namespace GroceryStoreApi.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_daily_sales_stores_store_id");
-
-                    b.Navigation("Group");
 
                     b.Navigation("Product");
                 });

@@ -26,6 +26,12 @@ public class StoresRepository(ApplicationDbContext context) : IStoresRepository
 
     public async Task<Result<Store>> CreateAsync(Store store)
     {
+        var inn = store.Inn.Trim();
+        var innExists = await context.Stores.AnyAsync(s => s.Inn == inn);
+        if (innExists)
+            return Result<Store>.Conflict("Store with this INN already exists.");
+
+        store.Inn = inn;
         context.Stores.Add(store);
         await context.SaveChangesAsync();
         return Result<Store>.Created(store);

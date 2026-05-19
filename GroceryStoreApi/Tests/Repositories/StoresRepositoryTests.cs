@@ -48,6 +48,16 @@ public class StoresRepositoryTests
     }
 
     [Test]
+    public async Task CreateAsync_WhenInnDuplicate_ReturnsConflict()
+    {
+        await _repository.CreateAsync(new Store { Title = "S1", Address = "A1", Inn = "7700000001" });
+
+        var result = await _repository.CreateAsync(new Store { Title = "S2", Address = "A2", Inn = "7700000001" });
+
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Conflict));
+    }
+
+    [Test]
     public async Task UpdateAsync_WhenStoreMissing_ReturnsNotFound()
     {
         var result = await _repository.UpdateAsync(999, new Store
