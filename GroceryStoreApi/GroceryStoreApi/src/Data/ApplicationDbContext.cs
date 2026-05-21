@@ -19,7 +19,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-        modelBuilder.HasPostgresExtension("pg_trgm");
 
         modelBuilder.Entity<Store>(entity =>
         {
@@ -33,7 +32,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.HasIndex(e => e.Inn).IsUnique();
             entity.HasIndex(e => e.Title)
                 .HasMethod("GIN")
-                .HasAnnotation("Npgsql:IndexOperators", new[] { "gin_trgm_ops" });
+                .HasOperators("gin_trgm_ops");
         });
 
         modelBuilder.Entity<Group>(entity =>
@@ -46,7 +45,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.HasIndex(e => e.StoreId);
             entity.HasIndex(e => e.Title)
                 .HasMethod("GIN")
-                .HasAnnotation("Npgsql:IndexOperators", new[] { "gin_trgm_ops" });
+                .HasOperators("gin_trgm_ops");
 
             entity.HasOne<Store>()
                 .WithMany()
@@ -62,7 +61,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             
             entity.HasIndex(e => e.Title)
                 .HasMethod("GIN")
-                .HasAnnotation("Npgsql:IndexOperators", new[] { "gin_trgm_ops" });
+                .HasOperators("gin_trgm_ops");
         });
 
         modelBuilder.Entity<Producer>(entity =>
@@ -73,7 +72,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             
             entity.HasIndex(e => e.Title)
                 .HasMethod("GIN")
-                .HasAnnotation("Npgsql:IndexOperators", new[] { "gin_trgm_ops" });
+                .HasOperators("gin_trgm_ops");
         });
 
         modelBuilder.Entity<Grade>(entity =>
@@ -84,7 +83,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             
             entity.HasIndex(e => e.Title)
                 .HasMethod("GIN")
-                .HasAnnotation("Npgsql:IndexOperators", new[] { "gin_trgm_ops" });
+                .HasOperators("gin_trgm_ops");
         });
 
         modelBuilder.Entity<Product>(entity =>
@@ -106,7 +105,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.HasIndex(e => e.GradeId);
             entity.HasIndex(e => e.Title)
                 .HasMethod("GIN")
-                .HasAnnotation("Npgsql:IndexOperators", new[] { "gin_trgm_ops" });
+                .HasOperators("gin_trgm_ops");
 
             entity.HasOne<Category>(e => e.Category)
                 .WithMany()

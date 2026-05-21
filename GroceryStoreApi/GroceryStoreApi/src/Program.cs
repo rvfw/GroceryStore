@@ -3,6 +3,7 @@ using GroceryStoreApi.Repositories;
 using GroceryStoreApi.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
+using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -33,16 +34,57 @@ var app = builder.Build();
 
 using var scope = app.Services.CreateScope();
 var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-await db.Database.OpenConnectionAsync();
+var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("Startup");
+
+// In docker the database container may report "healthy" slightly before it is ready for migrations.
+// Apply migrations with a small retry loop and log what happened so it's debuggable on new machines.
+for (var attempt = 1; ; attempt++)
+{
+    try
+    {
+        var pending = (await db.Database.GetPendingMigrationsAsync()).ToArray();
+        if (pending.Length > 0)
+        {
+            logger.LogInformation("Applying EF migrations (count={Count})...", pending.Length);
+            await db.Database.MigrateAsync();
+            logger.LogInformation("EF migrations applied.");
+        }
+        else
+        {
+            logger.LogInformation("No pending EF migrations.");
+        }
+
+        var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
+        logger.LogInformation("Applied EF migrations (count={Count}). Last={Last}", applied.Length, applied.LastOrDefault() ?? "-");
+        break;
+    }
+    catch (NpgsqlException ex) when (attempt < 15)
+    {
+        logger.LogWarning(ex, "Database is not ready yet (attempt {Attempt}/15). Waiting...", attempt);
+        await Task.Delay(TimeSpan.FromSeconds(2));
+    }
+}
 
 app.UseHttpsRedirection();
-app.MapControllers();
 
-app.UseCors(policy => policy
-    .WithOrigins(builder.Configuration["Frontend:Url"]!)
-    .AllowAnyMethod()
-    .AllowAnyHeader()
-    .AllowCredentials());
+var frontendUrl = builder.Configuration["Frontend:Url"];
+app.UseCors(policy =>
+{
+    if (string.IsNullOrWhiteSpace(frontendUrl))
+    {
+        policy.AllowAnyOrigin()
+            .AllowAnyMethod()
+            .AllowAnyHeader();
+        return;
+    }
+
+    policy.WithOrigins(frontendUrl)
+        .AllowAnyMethod()
+        .AllowAnyHeader()
+        .AllowCredentials();
+});
+
+app.MapControllers();
 
 if (app.Environment.IsDevelopment())
 {
