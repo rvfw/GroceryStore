@@ -16,16 +16,18 @@ public class ProductDto
     public string? GradeTitle { get; init; }
     public int? WeightG { get; init; }
     public int? VolumeMl { get; init; }
+    public int? ShelfLifeDays { get; init; }
 
     public ProductDto(Product product) : this(product.Id, product.Title, product.CategoryId, product.Category?.Title,
-        product.ProducerId, product.Producer?.Title, product.GradeId, product.Grade?.Title)
+        product.ProducerId, product.Producer?.Title, product.GradeId, product.Grade?.Title, product.ShelfLifeDays)
     {
         ImageUrl = product.ImageUrl;
         WeightG = product.WeightG;
         VolumeMl = product.VolumeMl;
+        ShelfLifeDays = product.ShelfLifeDays;
     }
 
-    public ProductDto(int id, string title, int categoryId, string? categoryTitle, int producerId, string? producerTitle, int? gradeId, string? gradeTitle)
+    public ProductDto(int id, string title, int categoryId, string? categoryTitle, int producerId, string? producerTitle, int? gradeId, string? gradeTitle, int? shelfLifeDays = null)
     {
         if(categoryTitle == null || producerTitle == null)
             throw new ArgumentException("category and producer title cannot be null.");
@@ -37,6 +39,7 @@ public class ProductDto
         ProducerTitle = producerTitle;
         GradeId = gradeId;
         GradeTitle = gradeTitle;
+        ShelfLifeDays = shelfLifeDays;
     }
 }
 
@@ -53,6 +56,8 @@ public class CreateProductRequest
     [Range(0, 1e6)]
     public int? VolumeMl { get; init; }
     public int? GradeId { get; init; }
+    [Range(1, 1e6)]
+    public int? ShelfLifeDays { get; init; }
 
     public CreateProductRequest(string title, int categoryId, int producerId)
     {

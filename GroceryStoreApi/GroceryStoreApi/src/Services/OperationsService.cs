@@ -118,4 +118,28 @@ public class OperationsService(IOperationsRepository repository) : IOperationsSe
 
         return await repository.GetTopProducts(storeId, filters, effectiveFrom, effectiveTo, descending, count);
     }
+
+    public async Task<Result<IEnumerable<AutomaticOrderDto>>> GetAutomaticOrdersAsync(
+        int storeId,
+        DateOnly? asOf = null,
+        int analysisDays = 30,
+        int coverageDays = 7)
+    {
+        var effectiveAsOf = asOf ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var result = await repository.GetAutomaticOrdersAsync(storeId, effectiveAsOf, analysisDays, coverageDays);
+        if (!result.IsSuccess)
+            return result.MapFailure<IEnumerable<AutomaticOrderDto>, IEnumerable<AutomaticOrderDto>>();
+
+        return Result<IEnumerable<AutomaticOrderDto>>.Success(result.Value);
+    }
+
+    public async Task<Result<IEnumerable<DailyLossDto>>> WriteOffExpiredStockAsync(int storeId, DateOnly? asOf = null)
+    {
+        var effectiveAsOf = asOf ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var result = await repository.WriteOffExpiredStockAsync(storeId, effectiveAsOf);
+        if (!result.IsSuccess)
+            return result.MapFailure<IEnumerable<DailyLoss>, IEnumerable<DailyLossDto>>();
+
+        return Result<IEnumerable<DailyLossDto>>.Success(result.Value.Select(x => new DailyLossDto(x)).ToList());
+    }
 }

@@ -17,4 +17,5 @@ public class Product : IHaveTitle
 
     public int? WeightG { get; set; }
     public int? VolumeMl { get; set; }
+    public int? ShelfLifeDays { get; set; }
 }

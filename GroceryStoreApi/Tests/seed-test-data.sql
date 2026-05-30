@@ -4,6 +4,7 @@ TRUNCATE TABLE
     daily_sales,
     daily_loss,
     daily_receipts,
+    stock_batches,
     stock_items,
     groups,
     products,
@@ -14,9 +15,9 @@ TRUNCATE TABLE
 RESTART IDENTITY CASCADE;
 
 -- Stores
-INSERT INTO stores (title, address, inn, phone) VALUES
-    ('Главный магазин', 'г. Самара, ул. Ленина, д. 10', '6311111111', '+79270000001'),
-    ('Филиал №1', 'г. Самара, ул. Молодогвардейская, д. 88', '6311111112', '+79270000002');
+INSERT INTO stores (title, address, inn, phone, warehouse_volume_ml) VALUES
+    ('Главный магазин', 'г. Самара, ул. Ленина, д. 10', '6311111111', '+79270000001', 50000),
+    ('Филиал №1', 'г. Самара, ул. Молодогвардейская, д. 88', '6311111112', '+79270000002', 35000);
 
 -- Departments (groups)
 INSERT INTO groups (store_id, title) VALUES
@@ -42,13 +43,13 @@ INSERT INTO grades (title) VALUES
     ('Первый сорт');
 
 -- Products
-INSERT INTO products (title, image_url, category_id, producer_id, grade_id, weight_g, volume_ml) VALUES
-    ('Молоко 3.2%', 'https://placehold.co/200x200?text=Milk', 1, 1, 1, NULL, 1000), -- id=1
-    ('Кефир 2.5%', 'https://placehold.co/200x200?text=Kefir', 1, 1, 1, NULL, 930), -- id=2
-    ('Макароны Makfa перья', 'https://placehold.co/200x200?text=Pasta', 2, 2, 2, 450, NULL), -- id=3
-    ('Рис длиннозерный', 'https://placehold.co/200x200?text=Rice', 2, 2, 2, 900, NULL), -- id=4
-    ('Шоколадный батончик', 'https://placehold.co/200x200?text=Choco', 3, 3, NULL, 50, NULL), -- id=5
-    ('Печенье овсяное', 'https://placehold.co/200x200?text=Cookies', 3, 3, NULL, 300, NULL); -- id=6
+INSERT INTO products (title, image_url, category_id, producer_id, grade_id, weight_g, volume_ml, shelf_life_days) VALUES
+    ('Молоко 3.2%', 'https://placehold.co/200x200?text=Milk', 1, 1, 1, NULL, 1000, 10), -- id=1
+    ('Кефир 2.5%', 'https://placehold.co/200x200?text=Kefir', 1, 1, 1, NULL, 930, 7), -- id=2
+    ('Макароны Makfa перья', 'https://placehold.co/200x200?text=Pasta', 2, 2, 2, 450, NULL, 365), -- id=3
+    ('Рис длиннозерный', 'https://placehold.co/200x200?text=Rice', 2, 2, 2, 900, NULL, 365), -- id=4
+    ('Шоколадный батончик', 'https://placehold.co/200x200?text=Choco', 3, 3, NULL, 50, NULL, 180), -- id=5
+    ('Печенье овсяное', 'https://placehold.co/200x200?text=Cookies', 3, 3, NULL, 300, NULL, 120); -- id=6
 
 -- Stock items
 INSERT INTO stock_items (store_id, product_id, group_id, cost, count) VALUES
@@ -61,6 +62,18 @@ INSERT INTO stock_items (store_id, product_id, group_id, cost, count) VALUES
     (2, 1, 4, 69.00, 90),
     (2, 3, 5, 57.00, 110),
     (2, 5, NULL, 40.50, 75);
+
+-- Stock batches
+INSERT INTO stock_batches (store_id, product_id, group_id, received_date, expires_on, quantity, unit_cost) VALUES
+    (1, 1, 1, DATE '2026-04-19', DATE '2026-04-29', 120, 68.00),
+    (1, 2, 1, DATE '2026-04-19', DATE '2026-04-26', 80, 74.50),
+    (1, 3, 2, DATE '2026-04-19', DATE '2027-04-19', 150, 56.20),
+    (1, 4, 2, DATE '2026-04-19', DATE '2027-04-19', 70, 102.00),
+    (1, 5, 3, DATE '2026-04-20', DATE '2026-10-17', 200, 39.90),
+    (1, 6, 3, DATE '2026-04-20', DATE '2026-08-18', 60, 81.00),
+    (2, 1, 4, DATE '2026-04-20', DATE '2026-04-30', 90, 69.00),
+    (2, 3, 5, DATE '2026-04-20', DATE '2027-04-20', 110, 57.00),
+    (2, 5, NULL, DATE '2026-04-21', DATE '2026-10-18', 75, 40.50);
 
 -- Daily sales (prepared for top/anti-top checks)
 -- Profit by item (store 1, April period):

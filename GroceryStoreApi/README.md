@@ -9,6 +9,7 @@
 - `POST /stores` - создать магазин.
 - `GET /stores/{id}` - получить магазин по id.
 - `PATCH /stores/{id}` - обновить магазин.
+  - `warehouseVolumeMl` - вместимость склада магазина в миллилитрах.
 
 - `GET /stores/{id}/groups` - получить отделы магазина.
 - `POST /stores/{id}/groups` - создать отдел.
@@ -26,6 +27,7 @@
   - `limit` - ограничение количества результатов.
 - `GET /products/{id}` - получить товар по id.
 - `POST /products` - создать товар.
+  - `shelfLifeDays` - срок годности товара в днях.
 
 - `GET /products/categories` - получить категории.
   - `query` - поиск по названию.
@@ -46,6 +48,11 @@
 - `POST /stores/{storeId}/daily/sales` - зарегистрировать продажу.
 - `POST /stores/{storeId}/daily/loss` - зарегистрировать списание.
 - `POST /stores/{storeId}/daily/receipts` - зарегистрировать поступление.
+- `POST /stores/{storeId}/daily/expired-losses` - автоматически списать просроченные товары.
+- `GET /stores/{storeId}/automatic-orders` - получить оптимальный план автоматического заказа.
+  - `as_of` - дата расчета.
+  - `analysis_days` - окно анализа продаж.
+  - `coverage_days` - горизонт покрытия запасом.
 
 - `GET /stores/{storeId}/statistics` - получить агрегированную статистику.
   - `from`, `to` - период анализа (по умолчанию последний месяц).

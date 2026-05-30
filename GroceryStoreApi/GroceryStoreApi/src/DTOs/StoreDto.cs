@@ -10,6 +10,7 @@ public class StoreDto
     public string Address { get; init; }
     public string Inn { get; init; }
     public string? Phone { get; init; }
+    public int? WarehouseVolumeMl { get; init; }
 
     public StoreDto(Store store)
     {
@@ -18,15 +19,17 @@ public class StoreDto
         Address = store.Address;
         Inn = store.Inn;
         Phone = store.Phone;
+        WarehouseVolumeMl = store.WarehouseVolumeMl;
     }
 
-    public StoreDto(int id, string title, string address, string inn, string? phone = null)
+    public StoreDto(int id, string title, string address, string inn, string? phone = null, int? warehouseVolumeMl = null)
     {
         Id = id;
         Title = title;
         Address = address;
         Inn = inn;
         Phone = phone;
+        WarehouseVolumeMl = warehouseVolumeMl;
     }
 }
 
@@ -40,6 +43,8 @@ public class CreateStoreRequest
     public string Inn { get; init; }
     [MinLength(11), MaxLength(12)]
     public string? Phone { get; init; }
+    [Range(0, 1e12)]
+    public int? WarehouseVolumeMl { get; init; }
 
     public CreateStoreRequest(string title, string address, string inn)
     {
@@ -59,4 +64,6 @@ public class UpdateStoreRequest
     public string? Inn { get; init; }
     [MinLength(11), MaxLength(12)]
     public string? Phone { get; init; }
+    [Range(0, 1e12)]
+    public int? WarehouseVolumeMl { get; init; }
 }

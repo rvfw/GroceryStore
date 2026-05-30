@@ -36,8 +36,6 @@ using var scope = app.Services.CreateScope();
 var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("Startup");
 
-// In docker the database container may report "healthy" slightly before it is ready for migrations.
-// Apply migrations with a small retry loop and log what happened so it's debuggable on new machines.
 for (var attempt = 1; ; attempt++)
 {
     try

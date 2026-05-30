@@ -24,7 +24,8 @@ public class StoresService(IStoresRepository repository) : IStoresService
             Title = request.Title,
             Address = request.Address,
             Inn = request.Inn,
-            Phone = request.Phone
+            Phone = request.Phone,
+            WarehouseVolumeMl = request.WarehouseVolumeMl
         };
 
         var result = await repository.CreateAsync(store);
@@ -54,7 +55,8 @@ public class StoresService(IStoresRepository repository) : IStoresService
             Title = request.Title ?? existingStore.Title,
             Address = request.Address ?? existingStore.Address,
             Inn = request.Inn ?? existingStore.Inn,
-            Phone = request.Phone ?? existingStore.Phone
+            Phone = request.Phone ?? existingStore.Phone,
+            WarehouseVolumeMl = request.WarehouseVolumeMl ?? existingStore.WarehouseVolumeMl
         };
 
         var result = await repository.UpdateAsync(id, store);

@@ -89,6 +89,19 @@ public class StoresRepository(ApplicationDbContext context) : IStoresRepository
             return Result<StockItem>.Conflict("Stock item already exists for this store and product.");
 
         context.StockItems.Add(stockItem);
+        var product = await context.Products.FirstAsync(p => p.Id == stockItem.ProductId);
+        context.StockBatches.Add(new StockBatch
+        {
+            StoreId = stockItem.StoreId,
+            ProductId = stockItem.ProductId,
+            GroupId = stockItem.GroupId,
+            ReceivedDate = DateOnly.FromDateTime(DateTime.UtcNow),
+            ExpiresOn = product.ShelfLifeDays.HasValue
+                ? DateOnly.FromDateTime(DateTime.UtcNow).AddDays(product.ShelfLifeDays.Value)
+                : null,
+            Quantity = stockItem.Count,
+            UnitCost = stockItem.Cost
+        });
         await context.SaveChangesAsync();
 
         var created = await context.StockItems
@@ -111,6 +124,8 @@ public class StoresRepository(ApplicationDbContext context) : IStoresRepository
             .Include(si => si.Group)
             .Where(si => si.StoreId == storeId)
             .ToListAsync();
+
+        await ApplyActiveBatchValuesAsync(items, DateOnly.FromDateTime(DateTime.UtcNow));
         return Result<IEnumerable<StockItem>>.Success(items);
     }
 
@@ -123,6 +138,10 @@ public class StoresRepository(ApplicationDbContext context) : IStoresRepository
                 .ThenInclude(p => p.Producer)
             .Include(si => si.Group)
             .FirstOrDefaultAsync(si => si.StoreId == storeId && si.ProductId == productId);
+
+        if (item != null)
+            await ApplyActiveBatchValuesAsync([item], DateOnly.FromDateTime(DateTime.UtcNow));
+
         return item == null
             ? Result<StockItem>.NotFound("Stock item was not found.")
             : Result<StockItem>.Success(item);
@@ -136,10 +155,59 @@ public class StoresRepository(ApplicationDbContext context) : IStoresRepository
         if (existingItem == null)
             return Result<StockItem>.NotFound("Stock item was not found.");
 
+        var previousGroupId = existingItem.GroupId;
         existingItem.Cost = stockItem.Cost;
         existingItem.GroupId = stockItem.GroupId;
 
+        var batches = await context.StockBatches
+            .Where(sb => sb.StoreId == storeId && sb.ProductId == productId && sb.GroupId == previousGroupId)
+            .ToListAsync();
+
+        foreach (var batch in batches)
+        {
+            batch.UnitCost = stockItem.Cost;
+            batch.GroupId = stockItem.GroupId;
+        }
+
         await context.SaveChangesAsync();
         return Result<StockItem>.Success(existingItem);
+    }
+
+    private async Task ApplyActiveBatchValuesAsync(IEnumerable<StockItem> items, DateOnly asOf)
+    {
+        var itemsList = items.ToList();
+        if (itemsList.Count == 0)
+            return;
+
+        var aggregated = await context.StockBatches
+            .Where(sb => sb.Quantity > 0 && (sb.ExpiresOn == null || sb.ExpiresOn > asOf))
+            .GroupBy(sb => new { sb.StoreId, sb.ProductId, sb.GroupId })
+            .Select(group => new
+            {
+                group.Key.StoreId,
+                group.Key.ProductId,
+                group.Key.GroupId,
+                Quantity = group.Sum(x => x.Quantity),
+                Cost = group.Sum(x => x.Quantity * x.UnitCost) / group.Sum(x => x.Quantity)
+            })
+            .ToListAsync();
+
+        foreach (var item in itemsList)
+        {
+            var match = aggregated.FirstOrDefault(x =>
+                x.StoreId == item.StoreId &&
+                x.ProductId == item.ProductId &&
+                x.GroupId == item.GroupId);
+
+            if (match == null)
+            {
+                item.Count = 0;
+                item.Cost = 0m;
+                continue;
+            }
+
+            item.Count = match.Quantity;
+            item.Cost = decimal.Round(match.Cost, 2, MidpointRounding.AwayFromZero);
+        }
     }
 }

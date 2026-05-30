@@ -25,4 +25,12 @@ public interface IOperationsService
         int? groupId = null,
         int? categoryId = null,
         int? producerId = null);
+    Task<Result<IEnumerable<AutomaticOrderDto>>> GetAutomaticOrdersAsync(
+        int storeId,
+        DateOnly? asOf = null,
+        int analysisDays = 30,
+        int coverageDays = 7);
+    Task<Result<IEnumerable<DailyLossDto>>> WriteOffExpiredStockAsync(
+        int storeId,
+        DateOnly? asOf = null);
 }

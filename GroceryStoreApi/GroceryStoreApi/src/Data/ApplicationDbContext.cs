@@ -12,6 +12,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Grade> Grades { get; set; }
     public DbSet<Product> Products { get; set; }
     public DbSet<StockItem> StockItems { get; set; }
+    public DbSet<StockBatch> StockBatches { get; set; }
     public DbSet<DailySale> DailySales { get; set; }
     public DbSet<DailyLoss> DailyLosses { get; set; }
     public DbSet<DailyReceipt> DailyReceipts { get; set; }
@@ -28,6 +29,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(e => e.Address).IsRequired().HasMaxLength(500);
             entity.Property(e => e.Inn).IsRequired().HasMaxLength(20);
             entity.Property(e => e.Phone).HasMaxLength(20);
+            entity.Property(e => e.WarehouseVolumeMl);
 
             entity.HasIndex(e => e.Inn).IsUnique();
             entity.HasIndex(e => e.Title)
@@ -93,11 +95,13 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(e => e.ImageUrl).HasMaxLength(500);
             entity.Property(e => e.WeightG).HasColumnName("weight_g");
             entity.Property(e => e.VolumeMl).HasColumnName("volume_ml");
+            entity.Property(e => e.ShelfLifeDays).HasColumnName("shelf_life_days");
             
             entity.ToTable("products", t =>
             {
                 t.HasCheckConstraint("CK_Products_WeightG_Positive", "weight_g > 0");
                 t.HasCheckConstraint("CK_Products_VolumeMl_Positive", "volume_ml >= 0");
+                t.HasCheckConstraint("CK_Products_ShelfLifeDays_Positive", "shelf_life_days >= 0");
             });
 
             entity.HasIndex(e => e.CategoryId);
@@ -145,6 +149,42 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.HasOne<Store>()
                 .WithMany()
                 .HasForeignKey(e => e.StoreId);
+
+            entity.HasOne(e => e.Group)
+                .WithMany()
+                .HasForeignKey(e => e.GroupId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<StockBatch>(entity =>
+        {
+            entity.ToTable("stock_batches", t =>
+            {
+                t.HasCheckConstraint("CK_StockBatches_Quantity_Positive", "quantity >= 0");
+                t.HasCheckConstraint("CK_StockBatches_UnitCost_Positive", "unit_cost >= 0");
+            });
+
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.ReceivedDate).HasColumnType("date").IsRequired();
+            entity.Property(e => e.ExpiresOn).HasColumnType("date");
+            entity.Property(e => e.Quantity).IsRequired();
+            entity.Property(e => e.UnitCost).HasColumnType("decimal(18,2)").IsRequired();
+
+            entity.HasIndex(e => e.StoreId);
+            entity.HasIndex(e => e.ProductId);
+            entity.HasIndex(e => e.GroupId);
+            entity.HasIndex(e => e.ExpiresOn);
+            entity.HasIndex(e => new { e.StoreId, e.ProductId, e.GroupId, e.ExpiresOn });
+
+            entity.HasOne<Product>(e => e.Product)
+                .WithMany()
+                .HasForeignKey(e => e.ProductId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne<Store>()
+                .WithMany()
+                .HasForeignKey(e => e.StoreId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             entity.HasOne(e => e.Group)
                 .WithMany()

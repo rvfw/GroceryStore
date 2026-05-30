@@ -210,6 +210,56 @@ public class OperationsControllerTests
         Assert.That(invalid.StatusCode, Is.EqualTo(400));
     }
 
+    [Test]
+    public async Task GetAutomaticOrders_WhenOk_ReturnsOkWithPayload()
+    {
+        var payload = new[]
+        {
+            new AutomaticOrderDto(7, CreateProduct(10, "Milk"), 1, "Cold")
+            {
+                CurrentQuantity = 3,
+                TargetQuantity = 10,
+                SuggestedQuantity = 7,
+                AverageDailySales = 2.5m,
+                PlannedVolumeMl = 700
+            }
+        };
+        _service.Setup(s => s.GetAutomaticOrdersAsync(7, null, 30, 7))
+            .ReturnsAsync(Result<IEnumerable<AutomaticOrderDto>>.Success(payload));
+
+        var result = await _controller.GetAutomaticOrders(7);
+
+        Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
+        var ok = (OkObjectResult)result.Result!;
+        Assert.That(ok.Value, Is.EqualTo(payload));
+    }
+
+    [Test]
+    public async Task WriteOffExpiredStock_WhenOk_ReturnsOkWithPayload()
+    {
+        var payload = new[]
+        {
+            new DailyLossDto(new DailyLoss
+            {
+                Id = 3,
+                StoreId = 7,
+                ProductId = 10,
+                Product = CreateProduct(10, "Milk"),
+                Date = new DateOnly(2026, 4, 24),
+                Quantity = 2,
+                UnitCost = 80m
+            })
+        };
+        _service.Setup(s => s.WriteOffExpiredStockAsync(7, null))
+            .ReturnsAsync(Result<IEnumerable<DailyLossDto>>.Success(payload));
+
+        var result = await _controller.WriteOffExpiredStock(7);
+
+        Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
+        var ok = (OkObjectResult)result.Result!;
+        Assert.That(ok.Value, Is.EqualTo(payload));
+    }
+
     private static Product CreateProduct(int id, string title)
     {
         return new Product

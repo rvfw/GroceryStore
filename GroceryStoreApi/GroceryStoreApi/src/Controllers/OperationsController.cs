@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace GroceryStoreApi.Controllers;
 
 [ApiController]
-[Route("api/v1/stores/{storeId:int}")]
+[Route("api/v2/stores/{storeId:int}")]
 public class OperationsController(IOperationsService operationsService) : ControllerBase
 {
     [HttpPost("daily/sales")]
@@ -74,6 +74,32 @@ public class OperationsController(IOperationsService operationsService) : Contro
         var result = await operationsService.GetTopProducts(storeId, descending, count, from, to, groupId, categoryId,
             producerId);
 
+        if (result.IsSuccess)
+            return Ok(result.Value);
+
+        return StatusCode(result.Status.ToHttpStatusCode(), result.ToErrorResponse());
+    }
+
+    [HttpGet("automatic-orders")]
+    public async Task<ActionResult<IEnumerable<AutomaticOrderDto>>> GetAutomaticOrders(
+        int storeId,
+        [FromQuery(Name = "as_of")] DateOnly? asOf = null,
+        [FromQuery(Name = "analysis_days")] int analysisDays = 30,
+        [FromQuery(Name = "coverage_days")] int coverageDays = 7)
+    {
+        var result = await operationsService.GetAutomaticOrdersAsync(storeId, asOf, analysisDays, coverageDays);
+        if (result.IsSuccess)
+            return Ok(result.Value);
+
+        return StatusCode(result.Status.ToHttpStatusCode(), result.ToErrorResponse());
+    }
+
+    [HttpPost("daily/expired-losses")]
+    public async Task<ActionResult<IEnumerable<DailyLossDto>>> WriteOffExpiredStock(
+        int storeId,
+        [FromQuery(Name = "as_of")] DateOnly? asOf = null)
+    {
+        var result = await operationsService.WriteOffExpiredStockAsync(storeId, asOf);
         if (result.IsSuccess)
             return Ok(result.Value);
 

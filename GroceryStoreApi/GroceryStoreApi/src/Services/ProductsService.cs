@@ -36,7 +36,8 @@ public class ProductsService(IProductRepository repository) : IProductsService
             ProducerId = request.ProducerId,
             WeightG = request.WeightG,
             VolumeMl = request.VolumeMl,
-            GradeId = request.GradeId
+            GradeId = request.GradeId,
+            ShelfLifeDays = request.ShelfLifeDays
         };
 
         var result = await repository.CreateAsync(product);
@@ -109,12 +110,14 @@ public class ProductsService(IProductRepository repository) : IProductsService
             product.ProducerId,
             product.Producer.Title,
             product.GradeId,
-            product.Grade?.Title
+            product.Grade?.Title,
+            product.ShelfLifeDays
         )
         {
             ImageUrl = product.ImageUrl,
             WeightG = product.WeightG,
-            VolumeMl = product.VolumeMl
+            VolumeMl = product.VolumeMl,
+            ShelfLifeDays = product.ShelfLifeDays
         };
     }
 }

@@ -54,6 +54,42 @@ public class OperationsRepositoryTests
     }
 
     [Test]
+    public async Task CreateSaleAsync_WhenExpiredStockExists_WritesItOffBeforeSale()
+    {
+        var seed = await SeedBasicStoreWithStockAsync(initialCount: 10, cost: 70m);
+        _context.StockBatches.Add(new StockBatch
+        {
+            StoreId = seed.StoreId,
+            ProductId = seed.ProductId,
+            GroupId = seed.GroupId,
+            ReceivedDate = new DateOnly(2026, 4, 1),
+            ExpiresOn = new DateOnly(2026, 4, 10),
+            Quantity = 5,
+            UnitCost = 65m
+        });
+        await _context.SaveChangesAsync();
+
+        var sale = new DailySale
+        {
+            StoreId = seed.StoreId,
+            ProductId = seed.ProductId,
+            GroupId = seed.GroupId,
+            Date = new DateOnly(2026, 4, 24),
+            Quantity = 4,
+            UnitPrice = 120m
+        };
+
+        var result = await _repository.CreateSaleAsync(sale);
+
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Created));
+        Assert.That(result.Value.UnitCost, Is.EqualTo(70m));
+        var losses = await _context.DailyLosses.Where(x => x.StoreId == seed.StoreId && x.Date == sale.Date).ToListAsync();
+        Assert.That(losses.Sum(x => x.Quantity), Is.EqualTo(5));
+        var stock = await _context.StockItems.SingleAsync(x => x.StoreId == seed.StoreId && x.ProductId == seed.ProductId);
+        Assert.That(stock.Count, Is.EqualTo(6));
+    }
+
+    [Test]
     public async Task CreateLossAsync_WhenInsufficientStock_ReturnsInvalid()
     {
         var seed = await SeedBasicStoreWithStockAsync(initialCount: 2, cost: 50m);
@@ -69,6 +105,31 @@ public class OperationsRepositoryTests
         var result = await _repository.CreateLossAsync(loss);
 
         Assert.That(result.Status, Is.EqualTo(ResultStatus.Invalid));
+    }
+
+    [Test]
+    public async Task WriteOffExpiredStockAsync_WhenExpiredBatchesExist_CreatesLosses()
+    {
+        var seed = await SeedBasicStoreWithStockAsync(initialCount: 10, cost: 70m);
+        _context.StockBatches.Add(new StockBatch
+        {
+            StoreId = seed.StoreId,
+            ProductId = seed.ProductId,
+            GroupId = seed.GroupId,
+            ReceivedDate = new DateOnly(2026, 4, 1),
+            ExpiresOn = new DateOnly(2026, 4, 10),
+            Quantity = 5,
+            UnitCost = 65m
+        });
+        await _context.SaveChangesAsync();
+
+        var result = await _repository.WriteOffExpiredStockAsync(seed.StoreId, new DateOnly(2026, 4, 24));
+
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Ok));
+        Assert.That(result.Value.Sum(x => x.Quantity), Is.EqualTo(5));
+        Assert.That(await _context.StockBatches.CountAsync(), Is.EqualTo(1));
+        var stock = await _context.StockItems.SingleAsync(x => x.StoreId == seed.StoreId && x.ProductId == seed.ProductId);
+        Assert.That(stock.Count, Is.EqualTo(10));
     }
 
     [Test]
@@ -103,7 +164,8 @@ public class OperationsRepositoryTests
             ProductId = productId,
             Date = new DateOnly(2026, 4, 24),
             Quantity = 8,
-            Cost = 560m
+            Cost = 560m,
+            GroupId = null
         };
 
         var result = await _repository.CreateReceiptAsync(receipt);
@@ -267,6 +329,80 @@ public class OperationsRepositoryTests
         Assert.That(list[0].Id, Is.EqualTo(p1.Id));
     }
 
+    [Test]
+    public async Task GetAutomaticOrdersAsync_WhenCapacityLimited_ReturnsVolumeAwarePlan()
+    {
+        var category = new Category { Title = "Milk" };
+        var producer = new Producer { Title = "Factory" };
+        var store = new Store { Title = "Main", Address = "Addr", Inn = "1234567890", WarehouseVolumeMl = 500 };
+        _context.Categories.Add(category);
+        _context.Producers.Add(producer);
+        _context.Stores.Add(store);
+        await _context.SaveChangesAsync();
+
+        var group = new Group { StoreId = store.Id, Title = "Chilled" };
+        _context.Groups.Add(group);
+        await _context.SaveChangesAsync();
+
+        var product = new Product
+        {
+            Title = "Milk",
+            CategoryId = category.Id,
+            Category = category,
+            ProducerId = producer.Id,
+            Producer = producer,
+            VolumeMl = 50,
+            ShelfLifeDays = 10
+        };
+        _context.Products.Add(product);
+        await _context.SaveChangesAsync();
+
+        _context.StockItems.Add(new StockItem(store.Id, product.Id, 45m, 1) { GroupId = group.Id });
+        _context.StockBatches.Add(new StockBatch
+        {
+            StoreId = store.Id,
+            ProductId = product.Id,
+            GroupId = group.Id,
+            ReceivedDate = new DateOnly(2026, 4, 20),
+            Quantity = 1,
+            UnitCost = 45m
+        });
+        _context.DailySales.AddRange(
+            new DailySale
+            {
+                StoreId = store.Id,
+                ProductId = product.Id,
+                GroupId = group.Id,
+                Product = product,
+                Group = group,
+                Date = new DateOnly(2026, 4, 18),
+                Quantity = 10,
+                UnitCost = 45m,
+                UnitPrice = 70m
+            },
+            new DailySale
+            {
+                StoreId = store.Id,
+                ProductId = product.Id,
+                GroupId = group.Id,
+                Product = product,
+                Group = group,
+                Date = new DateOnly(2026, 4, 19),
+                Quantity = 10,
+                UnitCost = 45m,
+                UnitPrice = 70m
+            });
+        await _context.SaveChangesAsync();
+
+        var result = await _repository.GetAutomaticOrdersAsync(store.Id, new DateOnly(2026, 4, 24), 14, 7);
+
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Ok));
+        var order = result.Value.Single();
+        Assert.That(order.SuggestedQuantity, Is.EqualTo(9));
+        Assert.That(order.PlannedVolumeMl, Is.EqualTo(450));
+        Assert.That(order.TargetQuantity, Is.EqualTo(10));
+    }
+
     private async Task<(int StoreId, int ProductId, int GroupId, Product Product)> SeedBasicStoreWithStockAsync(int initialCount, decimal cost)
     {
         var category = new Category { Title = "Milk" };
@@ -292,6 +428,15 @@ public class OperationsRepositoryTests
         await _context.SaveChangesAsync();
 
         _context.StockItems.Add(new StockItem(store.Id, product.Id, cost, initialCount) { GroupId = group.Id });
+        _context.StockBatches.Add(new StockBatch
+        {
+            StoreId = store.Id,
+            ProductId = product.Id,
+            GroupId = group.Id,
+            ReceivedDate = new DateOnly(2026, 4, 1),
+            Quantity = initialCount,
+            UnitCost = cost
+        });
         await _context.SaveChangesAsync();
         return (store.Id, product.Id, group.Id, product);
     }

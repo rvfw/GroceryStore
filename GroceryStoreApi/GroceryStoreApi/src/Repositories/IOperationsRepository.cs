@@ -20,4 +20,10 @@ public interface IOperationsRepository
         DateOnly to,
         bool descending = false,
         int count = 10);
+    Task<Result<IEnumerable<AutomaticOrderDto>>> GetAutomaticOrdersAsync(
+        int storeId,
+        DateOnly asOf,
+        int analysisDays,
+        int coverageDays);
+    Task<Result<IEnumerable<DailyLoss>>> WriteOffExpiredStockAsync(int storeId, DateOnly asOf);
 }

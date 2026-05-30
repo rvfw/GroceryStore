@@ -311,6 +311,10 @@ namespace GroceryStoreApi.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("producer_id");
 
+                    b.Property<int?>("ShelfLifeDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("shelf_life_days");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -345,9 +349,74 @@ namespace GroceryStoreApi.Migrations
 
                     b.ToTable("products", null, t =>
                         {
+                            t.HasCheckConstraint("CK_Products_ShelfLifeDays_Positive", "shelf_life_days >= 0");
+
                             t.HasCheckConstraint("CK_Products_VolumeMl_Positive", "volume_ml >= 0");
 
                             t.HasCheckConstraint("CK_Products_WeightG_Positive", "weight_g > 0");
+                        });
+                });
+
+            modelBuilder.Entity("GroceryStoreApi.Models.StockBatch", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly?>("ExpiresOn")
+                        .HasColumnType("date")
+                        .HasColumnName("expires_on");
+
+                    b.Property<int?>("GroupId")
+                        .HasColumnType("integer")
+                        .HasColumnName("group_id");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer")
+                        .HasColumnName("product_id");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<DateOnly>("ReceivedDate")
+                        .HasColumnType("date")
+                        .HasColumnName("received_date");
+
+                    b.Property<int>("StoreId")
+                        .HasColumnType("integer")
+                        .HasColumnName("store_id");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("unit_cost");
+
+                    b.HasKey("Id")
+                        .HasName("pk_stock_batches");
+
+                    b.HasIndex("ExpiresOn")
+                        .HasDatabaseName("ix_stock_batches_expires_on");
+
+                    b.HasIndex("GroupId")
+                        .HasDatabaseName("ix_stock_batches_group_id");
+
+                    b.HasIndex("ProductId")
+                        .HasDatabaseName("ix_stock_batches_product_id");
+
+                    b.HasIndex("StoreId")
+                        .HasDatabaseName("ix_stock_batches_store_id");
+
+                    b.HasIndex("StoreId", "ProductId", "GroupId", "ExpiresOn")
+                        .HasDatabaseName("ix_stock_batches_store_id_product_id_group_id_expires_on");
+
+                    b.ToTable("stock_batches", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_StockBatches_Quantity_Positive", "quantity >= 0");
+
+                            t.HasCheckConstraint("CK_StockBatches_UnitCost_Positive", "unit_cost >= 0");
                         });
                 });
 
@@ -435,6 +504,10 @@ namespace GroceryStoreApi.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("title");
+
+                    b.Property<int?>("WarehouseVolumeMl")
+                        .HasColumnType("integer")
+                        .HasColumnName("warehouse_volume_ml");
 
                     b.HasKey("Id")
                         .HasName("pk_stores");
@@ -567,6 +640,33 @@ namespace GroceryStoreApi.Migrations
                     b.Navigation("Grade");
 
                     b.Navigation("Producer");
+                });
+
+            modelBuilder.Entity("GroceryStoreApi.Models.StockBatch", b =>
+                {
+                    b.HasOne("GroceryStoreApi.Models.Group", "Group")
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_stock_batches_groups_group_id");
+
+                    b.HasOne("GroceryStoreApi.Models.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_batches_products_product_id");
+
+                    b.HasOne("GroceryStoreApi.Models.Store", null)
+                        .WithMany()
+                        .HasForeignKey("StoreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_batches_stores_store_id");
+
+                    b.Navigation("Group");
+
+                    b.Navigation("Product");
                 });
 
             modelBuilder.Entity("GroceryStoreApi.Models.StockItem", b =>

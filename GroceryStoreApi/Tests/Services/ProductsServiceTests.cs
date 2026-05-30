@@ -27,19 +27,21 @@ public class ProductsServiceTests
             .ReturnsAsync(Result<IEnumerable<Product>>.Success(new[]
             {
                 new Product
-                {
-                    Id = 1,
-                    Title = "Молоко",
-                    CategoryId = 1,
-                    Category = new Category { Id = 1, Title = "Категория" },
-                    ProducerId = 1,
-                    Producer = new Producer { Id = 1, Title = "Производитель" }
-                }
+            {
+                Id = 1,
+                Title = "Молоко",
+                CategoryId = 1,
+                Category = new Category { Id = 1, Title = "Категория" },
+                ProducerId = 1,
+                Producer = new Producer { Id = 1, Title = "Производитель" },
+                ShelfLifeDays = 14
+            }
             }));
 
         var result = await _service.FindProductsAsync();
         Assert.That(result.IsSuccess, Is.True);
         Assert.That(result.Value.First().Title, Is.EqualTo("Молоко"));
+        Assert.That(result.Value.First().ShelfLifeDays, Is.EqualTo(14));
     }
 
     [Test]
@@ -61,12 +63,14 @@ public class ProductsServiceTests
                 CategoryId = 1,
                 Category = new Category { Id = 1, Title = "Категория" },
                 ProducerId = 1,
-                Producer = new Producer { Id = 1, Title = "Производитель" }
+                Producer = new Producer { Id = 1, Title = "Производитель" },
+                ShelfLifeDays = 21
             }));
 
         var result = await _service.CreateAsync(new CreateProductRequest("Сыр", 1, 1));
         Assert.That(result.Status, Is.EqualTo(ResultStatus.Created));
         Assert.That(result.Value.Id, Is.EqualTo(5));
+        Assert.That(result.Value.ShelfLifeDays, Is.EqualTo(21));
     }
 
     [Test]
@@ -109,10 +113,11 @@ public class ProductsServiceTests
                 CategoryId = 2,
                 Category = new Category { Id = 2, Title = "К" },
                 ProducerId = 3,
-                Producer = new Producer { Id = 3, Title = "П" }
+                Producer = new Producer { Id = 3, Title = "П" },
+                ShelfLifeDays = 21
             }));
 
-        await _service.CreateAsync(new CreateProductRequest("Йогурт", 2, 3) { GradeId = 4, WeightG = 900, VolumeMl = 500 });
+        await _service.CreateAsync(new CreateProductRequest("Йогурт", 2, 3) { GradeId = 4, WeightG = 900, VolumeMl = 500, ShelfLifeDays = 21 });
 
         _repo.Verify(r => r.CreateAsync(It.Is<Product>(p =>
             p.Title == "Йогурт" &&
@@ -120,8 +125,28 @@ public class ProductsServiceTests
             p.ProducerId == 3 &&
             p.GradeId == 4 &&
             p.WeightG == 900 &&
-            p.VolumeMl == 500
+            p.VolumeMl == 500 &&
+            p.ShelfLifeDays == 21
         )), Times.Once);
+    }
+
+    [Test]
+    public async Task CreateAsync_PassesShelfLifeToRepository()
+    {
+        _repo.Setup(r => r.CreateAsync(It.IsAny<Product>()))
+            .ReturnsAsync(Result<Product>.Created(new Product
+            {
+                Id = 8,
+                Title = "Сок",
+                CategoryId = 2,
+                Category = new Category { Id = 2, Title = "К" },
+                ProducerId = 3,
+                Producer = new Producer { Id = 3, Title = "П" }
+            }));
+
+        await _service.CreateAsync(new CreateProductRequest("Сок", 2, 3) { ShelfLifeDays = 21 });
+
+        _repo.Verify(r => r.CreateAsync(It.Is<Product>(p => p.ShelfLifeDays == 21)), Times.Once);
     }
 
     [Test]

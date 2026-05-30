@@ -48,12 +48,24 @@ public class StoresServiceTests
     public async Task CreateAsync_WhenSuccess_ReturnsCreatedDto()
     {
         _repo.Setup(r => r.CreateAsync(It.IsAny<Store>()))
-            .ReturnsAsync(Result<Store>.Created(new Store { Id = 5, Title = "S", Address = "A", Inn = "7700000001" }));
+            .ReturnsAsync(Result<Store>.Created(new Store { Id = 5, Title = "S", Address = "A", Inn = "7700000001", WarehouseVolumeMl = 1000 }));
 
-        var result = await _service.CreateAsync(new CreateStoreRequest("S", "A", "7700000001"));
+        var result = await _service.CreateAsync(new CreateStoreRequest("S", "A", "7700000001") { WarehouseVolumeMl = 1000 });
 
         Assert.That(result.Status, Is.EqualTo(ResultStatus.Created));
         Assert.That(result.Value.Id, Is.EqualTo(5));
+        Assert.That(result.Value.WarehouseVolumeMl, Is.EqualTo(1000));
+    }
+
+    [Test]
+    public async Task CreateAsync_PassesWarehouseVolumeToRepository()
+    {
+        _repo.Setup(r => r.CreateAsync(It.IsAny<Store>()))
+            .ReturnsAsync(Result<Store>.Created(new Store { Id = 6, Title = "S2", Address = "A2", Inn = "7700000002", WarehouseVolumeMl = 1500 }));
+
+        await _service.CreateAsync(new CreateStoreRequest("S2", "A2", "7700000002") { WarehouseVolumeMl = 1500 });
+
+        _repo.Verify(r => r.CreateAsync(It.Is<Store>(s => s.WarehouseVolumeMl == 1500)), Times.Once);
     }
 
     [Test]

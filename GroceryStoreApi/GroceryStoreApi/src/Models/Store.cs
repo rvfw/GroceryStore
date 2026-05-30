@@ -7,4 +7,5 @@ public class Store : IHaveTitle
     public string Address { get; set; } = string.Empty;
     public string Inn { get; set; } = string.Empty;
     public string? Phone { get; set; }
+    public int? WarehouseVolumeMl { get; set; }
 }

@@ -18,6 +18,7 @@ public class DailySaleDto
     {
         Id = sale.Id;
         StoreId = sale.StoreId;
+        GroupId = sale.GroupId ?? 0;
         Product = new ProductDto(sale.Product);
         Date = sale.Date;
         Quantity = sale.Quantity;
@@ -40,6 +41,7 @@ public class DailyLossDto
     {
         Id = loss.Id;
         StoreId = loss.StoreId;
+        GroupId = loss.GroupId ?? 0;
         Product = new ProductDto(loss.Product);
         Date = loss.Date;
         Quantity = loss.Quantity;
@@ -61,10 +63,36 @@ public class DailyReceiptDto
     {
         Id = receipt.Id;
         StoreId = receipt.StoreId;
+        GroupId = receipt.GroupId ?? 0;
         Product = new ProductDto(receipt.Product);
         Date = receipt.Date;
         Quantity = receipt.Quantity;
         Cost = receipt.Cost;
+    }
+}
+
+public class AutomaticOrderDto
+{
+    public int StoreId { get; init; }
+    public ProductDto Product { get; init; }
+    public int? GroupId { get; init; }
+    public string? GroupTitle { get; init; }
+    public int CurrentQuantity { get; init; }
+    public int TargetQuantity { get; init; }
+    public int SuggestedQuantity { get; init; }
+    public decimal AverageDailySales { get; init; }
+    public int? ShelfLifeDays { get; init; }
+    public int UnitVolumeMl { get; init; }
+    public int PlannedVolumeMl { get; init; }
+
+    public AutomaticOrderDto(int storeId, Product product, int? groupId, string? groupTitle)
+    {
+        StoreId = storeId;
+        Product = new ProductDto(product);
+        GroupId = groupId;
+        GroupTitle = groupTitle;
+        ShelfLifeDays = product.ShelfLifeDays;
+        UnitVolumeMl = product.VolumeMl ?? product.WeightG ?? 1;
     }
 }
 

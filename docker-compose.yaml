@@ -24,7 +24,7 @@ services:
     build:
       context: .
       dockerfile: GroceryStoreApi/Dockerfile
-    image: ghcr.io/rvfw/grocery-store-api:latest
+    image: ghcr.io/rvfw/grocery-store-api-v2:latest
     container_name: grocery-api
     restart: always
     environment:
@@ -42,7 +42,7 @@ services:
     build:
       context: .
       dockerfile: WebClient/Dockerfile
-    image: ghcr.io/rvfw/grocery-store-web:latest
+    image: ghcr.io/rvfw/grocery-store-web-v2:latest
     container_name: grocery-web
     restart: always
     depends_on:

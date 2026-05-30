@@ -36,6 +36,7 @@ public class OperationsServiceTests
                 Id = 10,
                 StoreId = 5,
                 ProductId = 1,
+                GroupId = 4,
                 Product = CreateProduct(1, "Milk"),
                 Date = request.Date,
                 Quantity = request.Quantity,
@@ -47,6 +48,8 @@ public class OperationsServiceTests
 
         Assert.That(result.Status, Is.EqualTo(ResultStatus.Created));
         Assert.That(result.Value.Id, Is.EqualTo(10));
+        Assert.That(result.Value.StoreId, Is.EqualTo(5));
+        Assert.That(result.Value.GroupId, Is.EqualTo(4));
         Assert.That(result.Value.Product.Id, Is.EqualTo(1));
         _repository.Verify(r => r.CreateSaleAsync(It.Is<DailySale>(s =>
             s.StoreId == 5 &&
@@ -89,6 +92,7 @@ public class OperationsServiceTests
                 Id = 11,
                 StoreId = 7,
                 ProductId = 2,
+                GroupId = 6,
                 Product = CreateProduct(2, "Bread"),
                 Date = request.Date,
                 Quantity = request.Quantity,
@@ -99,6 +103,8 @@ public class OperationsServiceTests
 
         Assert.That(result.Status, Is.EqualTo(ResultStatus.Created));
         Assert.That(result.Value.Id, Is.EqualTo(11));
+        Assert.That(result.Value.StoreId, Is.EqualTo(7));
+        Assert.That(result.Value.GroupId, Is.EqualTo(6));
         Assert.That(result.Value.Cost, Is.EqualTo(500m));
     }
 
@@ -227,6 +233,53 @@ public class OperationsServiceTests
             to,
             true,
             7), Times.Once);
+    }
+
+    [Test]
+    public async Task GetAutomaticOrdersAsync_WhenValid_PassesArgumentsAndMaps()
+    {
+        var asOf = new DateOnly(2026, 4, 24);
+        var payload = new[]
+        {
+            new AutomaticOrderDto(5, CreateProduct(1, "Milk"), 20, "Cold") { CurrentQuantity = 3, TargetQuantity = 10, SuggestedQuantity = 7, AverageDailySales = 2.5m, PlannedVolumeMl = 700 }
+        };
+
+        _repository.Setup(r => r.GetAutomaticOrdersAsync(5, asOf, 14, 7))
+            .ReturnsAsync(Result<IEnumerable<AutomaticOrderDto>>.Success(payload));
+
+        var result = await _service.GetAutomaticOrdersAsync(5, asOf, 14, 7);
+
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Ok));
+        Assert.That(result.Value.First().SuggestedQuantity, Is.EqualTo(7));
+        _repository.Verify(r => r.GetAutomaticOrdersAsync(5, asOf, 14, 7), Times.Once);
+    }
+
+    [Test]
+    public async Task WriteOffExpiredStockAsync_WhenSuccess_MapsToDtos()
+    {
+        var asOf = new DateOnly(2026, 4, 24);
+        var payload = new[]
+        {
+            new DailyLoss
+            {
+                Id = 1,
+                StoreId = 5,
+                ProductId = 1,
+                Product = CreateProduct(1, "Milk"),
+                Date = asOf,
+                Quantity = 4,
+                UnitCost = 80m
+            }
+        };
+
+        _repository.Setup(r => r.WriteOffExpiredStockAsync(5, asOf))
+            .ReturnsAsync(Result<IEnumerable<DailyLoss>>.Success(payload));
+
+        var result = await _service.WriteOffExpiredStockAsync(5, asOf);
+
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Ok));
+        Assert.That(result.Value.First().Quantity, Is.EqualTo(4));
+        _repository.Verify(r => r.WriteOffExpiredStockAsync(5, asOf), Times.Once);
     }
 
     private static Product CreateProduct(int id, string title)
