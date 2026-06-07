@@ -12,6 +12,7 @@ import type {
   DailyLossDto,
   DailyReceiptDto,
   DailySaleDto,
+  AutomaticOrderDto,
   GradeDto,
   GroupDto,
   Id,
@@ -97,6 +98,24 @@ export const groceryApi = {
       method: "POST",
       body,
     }),
+  getAutomaticOrders: (
+    storeId: Id,
+    filters: { asOf?: string; analysisDays?: number; coverageDays?: number },
+  ) =>
+    apiRequest<AutomaticOrderDto[]>(
+      `/stores/${storeId}/automatic-orders${toQuery({
+        as_of: filters.asOf,
+        analysis_days: filters.analysisDays,
+        coverage_days: filters.coverageDays,
+      })}`,
+    ),
+  writeOffExpiredStock: (storeId: Id, asOf?: string) =>
+    apiRequest<DailyLossDto[]>(
+      `/stores/${storeId}/daily/expired-losses${toQuery({
+        as_of: asOf,
+      })}`,
+      { method: "POST" },
+    ),
   getStatistics: (
     storeId: Id,
     filters: {

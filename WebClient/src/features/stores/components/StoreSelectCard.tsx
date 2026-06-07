@@ -36,6 +36,9 @@ export function StoreSelectCard({ knownStores, selectedStore, onSelectStore }: S
           {selectedStore && (
             <Typography variant="body2">
               Выбран: {selectedStore.title}, {selectedStore.address}
+              {selectedStore.warehouseVolumeMl !== undefined && selectedStore.warehouseVolumeMl !== null
+                ? `, склад ${selectedStore.warehouseVolumeMl.toLocaleString("ru-RU")} мл`
+                : ""}
             </Typography>
           )}
         </Stack>

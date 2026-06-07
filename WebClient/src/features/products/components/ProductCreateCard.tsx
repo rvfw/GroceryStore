@@ -9,6 +9,7 @@ interface ProductFormState {
   grade: GradeDto | null;
   weightG: string;
   volumeMl: string;
+  shelfLifeDays: string;
 }
 
 interface ProductCreateCardProps {
@@ -32,6 +33,7 @@ interface ProductCreateCardProps {
   gradeError: boolean;
   weightError: boolean;
   volumeError: boolean;
+  shelfLifeError: boolean;
   canCreate: boolean;
   onFormChange: (updater: (prev: ProductFormState) => ProductFormState) => void;
   onCategoryQueryChange: (value: string, reason: string) => void;
@@ -174,6 +176,18 @@ export function ProductCreateCard(props: ProductCreateCardProps) {
                 error={props.volumeError}
                 helperText={props.volumeError ? "Целое число от 0 до 1000000." : " "}
                 onChange={(event) => props.onFormChange((prev) => ({ ...prev, volumeMl: event.target.value }))}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 6 }}>
+              <TextField
+                size="small"
+                fullWidth
+                type="number"
+                label="Срок годности, дней (необязательно)"
+                value={props.form.shelfLifeDays}
+                error={props.shelfLifeError}
+                helperText={props.shelfLifeError ? "Целое число от 1 до 1000000." : " "}
+                onChange={(event) => props.onFormChange((prev) => ({ ...prev, shelfLifeDays: event.target.value }))}
               />
             </Grid>
           </Grid>

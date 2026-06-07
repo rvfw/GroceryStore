@@ -6,6 +6,7 @@ export interface StoreDto {
   address: string;
   inn: string;
   phone?: string | null;
+  warehouseVolumeMl?: number | null;
 }
 
 export interface CreateStoreRequest {
@@ -13,6 +14,7 @@ export interface CreateStoreRequest {
   address: string;
   inn: string;
   phone?: string;
+  warehouseVolumeMl?: number | null;
 }
 
 export interface UpdateStoreRequest {
@@ -20,6 +22,7 @@ export interface UpdateStoreRequest {
   address?: string;
   inn?: string;
   phone?: string;
+  warehouseVolumeMl?: number | null;
 }
 
 export interface GroupDto {
@@ -44,6 +47,7 @@ export interface ProductDto {
   gradeTitle?: string | null;
   weightG?: number | null;
   volumeMl?: number | null;
+  shelfLifeDays?: number | null;
 }
 
 export interface CreateProductRequest {
@@ -54,6 +58,7 @@ export interface CreateProductRequest {
   gradeId?: Id | null;
   weightG?: number | null;
   volumeMl?: number | null;
+  shelfLifeDays?: number | null;
 }
 
 export interface CategoryDto {
@@ -100,6 +105,8 @@ export interface UpdateStockItemRequest {
 export interface DailySaleDto {
   id: Id;
   storeId: Id;
+  groupId?: Id | null;
+  groupTitle?: string | null;
   product: ProductDto;
   date: string;
   quantity: number;
@@ -118,6 +125,8 @@ export interface CreateDailySaleRequest {
 export interface DailyLossDto {
   id: Id;
   storeId: Id;
+  groupId?: Id | null;
+  groupTitle?: string | null;
   product: ProductDto;
   date: string;
   quantity: number;
@@ -134,6 +143,8 @@ export interface CreateDailyLossRequest {
 export interface DailyReceiptDto {
   id: Id;
   storeId: Id;
+  groupId?: Id | null;
+  groupTitle?: string | null;
   product: ProductDto;
   date: string;
   quantity: number;
@@ -183,4 +194,18 @@ export interface StockItemStatisticsDto {
   count: number;
   groupId?: Id | null;
   groupTitle?: string | null;
+}
+
+export interface AutomaticOrderDto {
+  storeId: Id;
+  product: ProductDto;
+  groupId?: Id | null;
+  groupTitle?: string | null;
+  currentQuantity: number;
+  targetQuantity: number;
+  suggestedQuantity: number;
+  averageDailySales: number;
+  shelfLifeDays?: number | null;
+  unitVolumeMl: number;
+  plannedVolumeMl: number;
 }

@@ -34,6 +34,7 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
   const [error, setError] = useState<string | null>(null);
 
   const [storeForm, setStoreForm] = useState({ title: "", address: "", inn: "", phone: "" });
+  const [warehouseVolumeMl, setWarehouseVolumeMl] = useState("");
   const [groupTitle, setGroupTitle] = useState("");
   const [inventoryForm, setInventoryForm] = useState({
     product: null as ProductDto | null,
@@ -48,15 +49,28 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
   const normalizedStoreAddress = storeForm.address.trim();
   const normalizedStoreInn = storeForm.inn.trim();
   const normalizedStorePhone = storeForm.phone.trim();
+  const normalizedWarehouseVolume = warehouseVolumeMl.trim();
   const storeTitleLengthOk = normalizedStoreTitle.length >= 4 && normalizedStoreTitle.length <= 255;
   const storeAddressLengthOk = normalizedStoreAddress.length >= 4 && normalizedStoreAddress.length <= 500;
   const innIsValid = /^\d{10}(\d{2})?$/.test(normalizedStoreInn);
   const phoneIsValid = normalizedStorePhone.length === 0 || /^\d{11}$/.test(normalizedStorePhone);
+  const parseOptionalInt = (value: string): number | null => {
+    const trimmedValue = value.trim();
+    if (!trimmedValue) return null;
+    const parsed = Number(trimmedValue);
+    if (!Number.isFinite(parsed) || !Number.isInteger(parsed)) return NaN;
+    return parsed;
+  };
+  const warehouseVolumeParsed = parseOptionalInt(normalizedWarehouseVolume);
+  const warehouseVolumeIsValid =
+    normalizedWarehouseVolume.length === 0 ||
+    (!Number.isNaN(warehouseVolumeParsed) && warehouseVolumeParsed !== null && warehouseVolumeParsed >= 0 && warehouseVolumeParsed <= 1_000_000_000_000);
   const storeFormIsValid =
     storeTitleLengthOk &&
     storeAddressLengthOk &&
     innIsValid &&
-    phoneIsValid;
+    phoneIsValid &&
+    warehouseVolumeIsValid;
   const normalizedGroupTitle = groupTitle.trim().toLowerCase();
   const groupTitleLengthOk = groupTitle.trim().length >= 4 && groupTitle.trim().length <= 255;
   const isDuplicateGroupTitle =
@@ -126,6 +140,10 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
       setError("Телефон должен содержать ровно 11 цифр (без +, пробелов и скобок).");
       return;
     }
+    if (!warehouseVolumeIsValid) {
+      setError("Объем склада должен быть целым числом от 0 до 1000000000000.");
+      return;
+    }
 
     try {
       setError(null);
@@ -134,10 +152,12 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
         address: normalizedStoreAddress,
         inn: normalizedStoreInn,
         phone: normalizedStorePhone || undefined,
+        warehouseVolumeMl: warehouseVolumeParsed ?? undefined,
       });
       await loadStores();
       onActiveStoreChange(created);
       setStoreForm({ title: "", address: "", inn: "", phone: "" });
+      setWarehouseVolumeMl("");
       setSelectedStore(created);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Не удалось создать магазин.");
@@ -230,14 +250,17 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
             address={storeForm.address}
             inn={storeForm.inn}
             phone={storeForm.phone}
+            warehouseVolumeMl={warehouseVolumeMl}
             titleError={storeForm.title.length > 0 && !storeTitleLengthOk}
             addressError={storeForm.address.length > 0 && !storeAddressLengthOk}
             innError={storeForm.inn.length > 0 && !innIsValid}
             phoneError={storeForm.phone.length > 0 && !phoneIsValid}
+            warehouseVolumeError={warehouseVolumeMl.length > 0 && !warehouseVolumeIsValid}
             onTitleChange={(value) => setStoreForm((prev) => ({ ...prev, title: value }))}
             onAddressChange={(value) => setStoreForm((prev) => ({ ...prev, address: value }))}
             onInnChange={(value) => setStoreForm((prev) => ({ ...prev, inn: value }))}
             onPhoneChange={(value) => setStoreForm((prev) => ({ ...prev, phone: value }))}
+            onWarehouseVolumeChange={setWarehouseVolumeMl}
             onCreate={handleCreateStore}
             canCreate={storeFormIsValid}
           />
@@ -274,6 +297,7 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
             products={products}
             groups={groups}
             inventory={inventory}
+            warehouseVolumeMl={selectedStore?.warehouseVolumeMl ?? null}
             inventoryForm={inventoryForm}
             productFilterOptions={productFilterOptions}
             groupFilterOptions={groupFilterOptions}

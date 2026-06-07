@@ -106,6 +106,7 @@ export function ProductsView({ onProductsChanged }: ProductsViewProps) {
     grade: null as GradeDto | null,
     weightG: "",
     volumeMl: "",
+    shelfLifeDays: "",
   });
   const [categoryQuery, setCategoryQuery] = useState("");
   const [producerQuery, setProducerQuery] = useState("");
@@ -370,10 +371,14 @@ export function ProductsView({ onProductsChanged }: ProductsViewProps) {
 
   const weightParsed = parseOptionalInt(form.weightG);
   const volumeParsed = parseOptionalInt(form.volumeMl);
+  const shelfLifeParsed = parseOptionalInt(form.shelfLifeDays);
   const weightInvalid =
     form.weightG.trim().length > 0 && (Number.isNaN(weightParsed) || weightParsed! < 0 || weightParsed! > METRICS_MAX);
   const volumeInvalid =
     form.volumeMl.trim().length > 0 && (Number.isNaN(volumeParsed) || volumeParsed! < 0 || volumeParsed! > METRICS_MAX);
+  const shelfLifeInvalid =
+    form.shelfLifeDays.trim().length > 0 &&
+    (Number.isNaN(shelfLifeParsed) || shelfLifeParsed! < 1 || shelfLifeParsed! > METRICS_MAX);
 
   const categoryMissing = !form.category && normalizedCategoryInput.length === 0;
   const producerMissing = !form.producer && normalizedProducerInput.length === 0;
@@ -388,7 +393,8 @@ export function ProductsView({ onProductsChanged }: ProductsViewProps) {
     !producerInputInvalid &&
     !gradeInputInvalid &&
     !weightInvalid &&
-    !volumeInvalid;
+    !volumeInvalid &&
+    !shelfLifeInvalid;
 
   const checkDuplicateBeforeCreate = async (
     findItems: (value: string) => Promise<Array<{ title: string }>>,
@@ -465,6 +471,10 @@ export function ProductsView({ onProductsChanged }: ProductsViewProps) {
       setError(`Объем: целое число от 0 до ${METRICS_MAX}.`);
       return;
     }
+    if (shelfLifeInvalid) {
+      setError(`Срок годности: целое число от 1 до ${METRICS_MAX}.`);
+      return;
+    }
     setError(null);
     try {
       const categoryInput = normalizedCategoryInput;
@@ -500,6 +510,7 @@ export function ProductsView({ onProductsChanged }: ProductsViewProps) {
         gradeId,
         weightG: weightParsed,
         volumeMl: volumeParsed,
+        shelfLifeDays: shelfLifeParsed,
       });
       setForm({
         title: "",
@@ -509,6 +520,7 @@ export function ProductsView({ onProductsChanged }: ProductsViewProps) {
         grade: null,
         weightG: "",
         volumeMl: "",
+        shelfLifeDays: "",
       });
       setCategoryQuery("");
       setProducerQuery("");
@@ -596,6 +608,7 @@ export function ProductsView({ onProductsChanged }: ProductsViewProps) {
             gradeError={gradeInputInvalid}
             weightError={weightInvalid}
             volumeError={volumeInvalid}
+            shelfLifeError={shelfLifeInvalid}
             canCreate={canCreateProduct}
             onFormChange={setForm}
             onCategoryQueryChange={(value, reason) => {

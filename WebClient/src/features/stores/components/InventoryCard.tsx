@@ -1,4 +1,4 @@
-import { Autocomplete, Alert, Button, Card, CardContent, Grid, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from "@mui/material";
+import { Autocomplete, Alert, Button, Card, CardContent, Grid, LinearProgress, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from "@mui/material";
 import type { GroupDto, ProductDto, StockItemDto } from "../../../types";
 
 interface InventoryFormModel {
@@ -14,6 +14,7 @@ interface InventoryCardProps {
   products: ProductDto[];
   groups: GroupDto[];
   inventory: StockItemDto[];
+  warehouseVolumeMl?: number | null;
   inventoryForm: InventoryFormModel;
   productFilterOptions: (options: ProductDto[], state: { inputValue: string }) => ProductDto[];
   groupFilterOptions: (options: GroupDto[], state: { inputValue: string }) => GroupDto[];
@@ -23,12 +24,34 @@ interface InventoryCardProps {
 
 export function InventoryCard(props: InventoryCardProps) {
   const form = props.inventoryForm;
+  const usedVolumeMl = props.inventory.reduce((sum, item) => sum + item.count * (item.product.volumeMl ?? item.product.weightG ?? 1), 0);
+  const capacity = props.warehouseVolumeMl ?? null;
+  const remainingVolumeMl = capacity === null ? null : Math.max(capacity - usedVolumeMl, 0);
+  const utilization = capacity && capacity > 0 ? Math.min((usedVolumeMl / capacity) * 100, 100) : 0;
 
   return (
     <Card>
       <CardContent>
         <Stack spacing={1.5}>
           <Typography variant="h6">Инвентарь</Typography>
+          {capacity !== null ? (
+            <Stack spacing={0.75}>
+              <Stack direction="row" justifyContent="space-between" alignItems="center">
+                <Typography variant="body2" color="text.secondary">
+                  Занято склада
+                </Typography>
+                <Typography variant="body2">
+                  {usedVolumeMl.toLocaleString("ru-RU")} / {capacity.toLocaleString("ru-RU")} мл
+                </Typography>
+              </Stack>
+              <LinearProgress variant="determinate" value={utilization} sx={{ height: 8, borderRadius: 999 }} />
+              <Typography variant="caption" color="text.secondary">
+                {remainingVolumeMl !== null ? `Свободно ${remainingVolumeMl.toLocaleString("ru-RU")} мл` : ""}
+              </Typography>
+            </Stack>
+          ) : (
+            <Alert severity="info">Для магазина не задан объем склада.</Alert>
+          )}
           <Grid container spacing={1}>
             <Grid size={{ xs: 12, md: 4 }}>
               <Autocomplete
@@ -126,6 +149,7 @@ export function InventoryCard(props: InventoryCardProps) {
                 <TableCell>Себестоимость</TableCell>
                 <TableCell>Количество</TableCell>
                 <TableCell>Отдел</TableCell>
+                <TableCell>Срок годности, дн.</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -135,6 +159,7 @@ export function InventoryCard(props: InventoryCardProps) {
                   <TableCell>{item.cost}</TableCell>
                   <TableCell>{item.count}</TableCell>
                   <TableCell>{item.groupTitle ?? "-"}</TableCell>
+                  <TableCell>{item.product.shelfLifeDays ?? "-"}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

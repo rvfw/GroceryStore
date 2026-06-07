@@ -95,6 +95,7 @@ export function ProductsListCard(props: ProductsListCardProps) {
                   <TableCell>Сорт</TableCell>
                   <TableCell>Вес, г</TableCell>
                   <TableCell>Объем, мл</TableCell>
+                  <TableCell>Срок годности, дн.</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -114,11 +115,12 @@ export function ProductsListCard(props: ProductsListCardProps) {
                     <TableCell>{product.gradeTitle ?? "-"}</TableCell>
                     <TableCell>{product.weightG ?? "-"}</TableCell>
                     <TableCell>{product.volumeMl ?? "-"}</TableCell>
+                    <TableCell>{product.shelfLifeDays ?? "-"}</TableCell>
                   </TableRow>
                 ))}
                 {!props.visibleProducts.length && (
                   <TableRow>
-                    <TableCell colSpan={7} sx={{ textAlign: "center", py: 3 }}>
+                    <TableCell colSpan={8} sx={{ textAlign: "center", py: 3 }}>
                       По выбранным фильтрам товары не найдены.
                     </TableCell>
                   </TableRow>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Box,
@@ -26,8 +26,10 @@ import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
 import { groceryApi } from "../../api/groceryApi";
 import { ApiError } from "../../api/client";
 import type {
+  AutomaticOrderDto,
   CategoryDto,
   GroupDto,
+  DailyLossDto,
   ProducerDto,
   ProductDto,
   StockItemDto,
@@ -46,6 +48,7 @@ import {
 } from "./utils";
 import { OperationsCreateSection } from "./components/OperationsCreateSection";
 import { AnalyticsSection } from "./components/AnalyticsSection";
+import { WarehouseActionsSection } from "./components/WarehouseActionsSection";
 
 interface OperationsViewProps {
   activeStoreId: number | null;
@@ -94,6 +97,16 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products, mode
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [producers, setProducers] = useState<ProducerDto[]>([]);
   const [inventoryItems, setInventoryItems] = useState<StockItemDto[]>([]);
+  const [expiredLossesDate, setExpiredLossesDate] = useState(today());
+  const [expiredLosses, setExpiredLosses] = useState<DailyLossDto[]>([]);
+  const [expiredLossesLoading, setExpiredLossesLoading] = useState(false);
+  const [automaticOrdersForm, setAutomaticOrdersForm] = useState({
+    asOf: today(),
+    analysisDays: "14",
+    coverageDays: "7",
+  });
+  const [automaticOrders, setAutomaticOrders] = useState<AutomaticOrderDto[]>([]);
+  const [automaticOrdersLoading, setAutomaticOrdersLoading] = useState(false);
 
   const [saleForm, setSaleForm] = useState({
     product: null as ProductDto | null,
@@ -140,6 +153,14 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products, mode
     () => products.filter((product) => inventoryItems.some((item) => item.product.id === product.id && item.count > 0)),
     [inventoryItems, products],
   );
+  const loadStoreData = useCallback(async (storeId: number) => {
+    const [loadedGroups, loadedInventory] = await Promise.all([
+      groceryApi.getGroups(storeId),
+      groceryApi.getInventory(storeId),
+    ]);
+    setGroups(loadedGroups);
+    setInventoryItems(loadedInventory);
+  }, []);
   const saleGroupOptions = useMemo(() => {
     if (!saleForm.product) return [];
     const ids = new Set<number>();
@@ -227,19 +248,12 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products, mode
       setInventoryItems([]);
       return;
     }
-    void Promise.all([
-      groceryApi.getGroups(selectedStoreId),
-      groceryApi.getInventory(selectedStoreId),
-    ])
-      .then(([loadedGroups, loadedInventory]) => {
-        setGroups(loadedGroups);
-        setInventoryItems(loadedInventory);
-      })
+    void loadStoreData(selectedStoreId)
       .catch(() => {
         setGroups([]);
         setInventoryItems([]);
       });
-  }, [selectedStoreId]);
+  }, [loadStoreData, selectedStoreId]);
 
   useEffect(() => {
     void Promise.all([
@@ -274,13 +288,17 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products, mode
     }
     const groupId = saleForm.group.id === 0 ? null : saleForm.group.id;
     const result = withStoreValidation((id) =>
-      groceryApi.createSale(id, {
-        productId: saleForm.product.id,
-        groupId,
-        date: saleForm.date,
-        quantity: Number(saleForm.quantity),
-        unitPrice: Number(saleForm.unitPrice),
-      }),
+      groceryApi
+        .createSale(id, {
+          productId: saleForm.product.id,
+          groupId,
+          date: saleForm.date,
+          quantity: Number(saleForm.quantity),
+          unitPrice: Number(saleForm.unitPrice),
+        })
+        .then(async () => {
+          await loadStoreData(id);
+        }),
     );
     if (!result) return;
     try {
@@ -304,12 +322,16 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products, mode
     }
     const groupId = lossForm.group.id === 0 ? null : lossForm.group.id;
     const result = withStoreValidation((id) =>
-      groceryApi.createLoss(id, {
-        productId: lossForm.product.id,
-        groupId,
-        date: lossForm.date,
-        quantity: Number(lossForm.quantity),
-      }),
+      groceryApi
+        .createLoss(id, {
+          productId: lossForm.product.id,
+          groupId,
+          date: lossForm.date,
+          quantity: Number(lossForm.quantity),
+        })
+        .then(async () => {
+          await loadStoreData(id);
+        }),
     );
     if (!result) return;
     try {
@@ -365,8 +387,7 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products, mode
         cost: Number(receiptForm.cost),
       });
 
-      const refreshedInventory = await groceryApi.getInventory(id);
-      setInventoryItems(refreshedInventory);
+      await loadStoreData(id);
     });
     if (!result) return;
     try {
@@ -443,6 +464,62 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products, mode
     }
   };
 
+  const handleWriteOffExpiredStock = async () => {
+    setError(null);
+    setSuccess(null);
+    if (!selectedStoreId) {
+      setError("Сначала выберите магазин.");
+      return;
+    }
+
+    setExpiredLossesLoading(true);
+    try {
+      const losses = await groceryApi.writeOffExpiredStock(selectedStoreId, expiredLossesDate);
+      setExpiredLosses(losses);
+      await loadStoreData(selectedStoreId);
+      setSuccess(losses.length > 0 ? `Списано просроченных позиций: ${losses.length}.` : "Просроченных позиций не найдено.");
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Не удалось списать просроченные товары.");
+    } finally {
+      setExpiredLossesLoading(false);
+    }
+  };
+
+  const handleLoadAutomaticOrders = async () => {
+    setError(null);
+    setSuccess(null);
+    if (!selectedStoreId) {
+      setError("Сначала выберите магазин.");
+      return;
+    }
+
+    const analysisDays = Number(automaticOrdersForm.analysisDays);
+    const coverageDays = Number(automaticOrdersForm.coverageDays);
+    if (!Number.isInteger(analysisDays) || analysisDays <= 0) {
+      setError("Период анализа должен быть целым числом больше 0.");
+      return;
+    }
+    if (!Number.isInteger(coverageDays) || coverageDays <= 0) {
+      setError("Покрытие должно быть целым числом больше 0.");
+      return;
+    }
+
+    setAutomaticOrdersLoading(true);
+    try {
+      const orders = await groceryApi.getAutomaticOrders(selectedStoreId, {
+        asOf: automaticOrdersForm.asOf,
+        analysisDays,
+        coverageDays,
+      });
+      setAutomaticOrders(orders);
+      setSuccess(orders.length > 0 ? `Найдено позиций для автозаказа: ${orders.length}.` : "Товары для автозаказа не найдены.");
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Не удалось рассчитать автозаказ.");
+    } finally {
+      setAutomaticOrdersLoading(false);
+    }
+  };
+
   const handleChartHoverChange = (axisItems: Array<{ axisId: string | number; dataIndex: number }>) => {
     const axisItem = axisItems.find((item) => item.axisId === "x");
     if (!axisItem) {
@@ -491,26 +568,41 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products, mode
       )}
 
       {showOperations && (
-      <OperationsCreateSection
-        disabled={disabled}
-        products={products}
-        inventoryProducts={inventoryProducts}
-        groups={groups}
-        saleGroupOptions={saleGroupOptions}
-        lossGroupOptions={lossGroupOptions}
-        saleForm={saleForm}
-        lossForm={lossForm}
-        receiptForm={receiptForm}
-        receiptProductIsInInventory={receiptProductIsInInventory}
-        productFilterOptions={productFilterOptions}
-        groupFilterOptions={groupFilterOptions}
-        setSaleForm={setSaleForm}
-        setLossForm={setLossForm}
-        setReceiptForm={setReceiptForm}
-        onCreateReceipt={handleCreateReceipt}
-        onCreateSale={handleCreateSale}
-        onCreateLoss={handleCreateLoss}
-      />
+        <Stack spacing={2}>
+          <OperationsCreateSection
+            disabled={disabled}
+            products={products}
+            inventoryProducts={inventoryProducts}
+            groups={groups}
+            saleGroupOptions={saleGroupOptions}
+            lossGroupOptions={lossGroupOptions}
+            saleForm={saleForm}
+            lossForm={lossForm}
+            receiptForm={receiptForm}
+            receiptProductIsInInventory={receiptProductIsInInventory}
+            productFilterOptions={productFilterOptions}
+            groupFilterOptions={groupFilterOptions}
+            setSaleForm={setSaleForm}
+            setLossForm={setLossForm}
+            setReceiptForm={setReceiptForm}
+            onCreateReceipt={handleCreateReceipt}
+            onCreateSale={handleCreateSale}
+            onCreateLoss={handleCreateLoss}
+          />
+          <WarehouseActionsSection
+            disabled={disabled}
+            expiredLossesDate={expiredLossesDate}
+            expiredLosses={expiredLosses}
+            expiredLossesLoading={expiredLossesLoading}
+            onExpiredLossesDateChange={setExpiredLossesDate}
+            onWriteOffExpiredStock={handleWriteOffExpiredStock}
+            automaticOrdersForm={automaticOrdersForm}
+            automaticOrders={automaticOrders}
+            automaticOrdersLoading={automaticOrdersLoading}
+            onAutomaticOrdersFormChange={setAutomaticOrdersForm}
+            onLoadAutomaticOrders={handleLoadAutomaticOrders}
+          />
+        </Stack>
       )}
 
       {showStatistics && (
