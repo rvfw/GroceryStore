@@ -17,6 +17,8 @@ builder.Services.AddScoped<IStoresRepository, StoresRepository>();
 builder.Services.AddScoped<IStoresService, StoresService>();
 builder.Services.AddScoped<IOperationsRepository, OperationsRepository>();
 builder.Services.AddScoped<IOperationsService, OperationsService>();
+builder.Services.AddScoped<IWarehouseMaintenanceService, WarehouseMaintenanceService>();
+builder.Services.AddHostedService<ExpiredStockWriteOffHostedService>();
 
 builder.Services.AddControllers();
 
