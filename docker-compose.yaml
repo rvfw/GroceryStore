@@ -42,6 +42,8 @@ services:
     build:
       context: .
       dockerfile: WebClient/Dockerfile
+      args:
+        VITE_API_BASE_URL: /api/v2
     image: ghcr.io/rvfw/grocery-store-web-v2:latest
     container_name: grocery-web
     restart: always

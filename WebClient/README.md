@@ -15,10 +15,10 @@
 
 ## Конфигурация API
 По умолчанию клиент обращается к:
-`http://localhost:5000/api/v1`
+`http://localhost:5000/api/v2`
 
 Можно переопределить через `.env`:
-`VITE_API_BASE_URL=http://localhost:5000/api/v1`
+`VITE_API_BASE_URL=http://localhost:5000/api/v2`
 
 ## Возможности
 - Работа с магазинами и выбор активного магазина.
