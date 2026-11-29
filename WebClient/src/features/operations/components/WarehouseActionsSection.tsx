@@ -1,6 +1,8 @@
 import { Alert, Button, Card, CardContent, Grid, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from "@mui/material";
 import type { AutomaticOrderDto, DailyLossDto } from "../../../types";
 
+const SHOW_AUTOMATIC_ORDERS = false;
+
 interface AutomaticOrdersForm {
   asOf: string;
   analysisDays: string;
@@ -9,6 +11,7 @@ interface AutomaticOrdersForm {
 
 interface WarehouseActionsSectionProps {
   disabled: boolean;
+  canWriteOff: boolean;
   expiredLossesDate: string;
   expiredLosses: DailyLossDto[];
   expiredLossesLoading: boolean;
@@ -22,9 +25,11 @@ interface WarehouseActionsSectionProps {
 }
 
 export function WarehouseActionsSection(props: WarehouseActionsSectionProps) {
+  if (!props.canWriteOff && !SHOW_AUTOMATIC_ORDERS) return null;
+
   return (
     <Grid container spacing={2}>
-      <Grid size={{ xs: 12, md: 6 }}>
+      {props.canWriteOff && <Grid size={{ xs: 12, md: 6 }}>
         <Card>
           <CardContent>
             <Stack spacing={1.5}>
@@ -74,9 +79,9 @@ export function WarehouseActionsSection(props: WarehouseActionsSectionProps) {
             </Stack>
           </CardContent>
         </Card>
-      </Grid>
+      </Grid>}
 
-      <Grid size={{ xs: 12, md: 6 }}>
+      {SHOW_AUTOMATIC_ORDERS && <Grid size={{ xs: 12, md: 6 }}>
         <Card>
           <CardContent>
             <Stack spacing={1.5}>
@@ -165,7 +170,7 @@ export function WarehouseActionsSection(props: WarehouseActionsSectionProps) {
             </Stack>
           </CardContent>
         </Card>
-      </Grid>
+      </Grid>}
     </Grid>
   );
 }

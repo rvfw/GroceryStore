@@ -55,6 +55,7 @@ interface OperationsViewProps {
   activeStoreTitle: string | null;
   products: ProductDto[];
   mode?: "operations" | "statistics" | "all";
+  canEdit?: boolean;
 }
 
 
@@ -80,7 +81,7 @@ const producerFilterOptions = createFilterOptions<ProducerDto>({
 });
 
 
-export function OperationsView({ activeStoreId, activeStoreTitle, products, mode = "all" }: OperationsViewProps) {
+export function OperationsView({ activeStoreId, activeStoreTitle, products, mode = "all", canEdit = true }: OperationsViewProps) {
   const showOperations = mode === "operations" || mode === "all";
   const showStatistics = mode === "statistics" || mode === "all";
   const [analyticsTab, setAnalyticsTab] = useState(0);
@@ -569,7 +570,7 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products, mode
 
       {showOperations && (
         <Stack spacing={2}>
-          <OperationsCreateSection
+          {canEdit && <OperationsCreateSection
             disabled={disabled}
             products={products}
             inventoryProducts={inventoryProducts}
@@ -588,9 +589,10 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products, mode
             onCreateReceipt={handleCreateReceipt}
             onCreateSale={handleCreateSale}
             onCreateLoss={handleCreateLoss}
-          />
+          />}
           <WarehouseActionsSection
             disabled={disabled}
+            canWriteOff={canEdit}
             expiredLossesDate={expiredLossesDate}
             expiredLosses={expiredLosses}
             expiredLossesLoading={expiredLossesLoading}

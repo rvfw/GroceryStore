@@ -24,6 +24,9 @@ import type {
   StoreReportDto,
   UpdateStockItemRequest,
   UpdateStoreRequest,
+  UserDto,
+  StoreMemberDto,
+  StoreRole,
 } from "../types";
 
 function toQuery(params: Record<string, string | number | undefined | null>): string {
@@ -38,6 +41,20 @@ function toQuery(params: Record<string, string | number | undefined | null>): st
 }
 
 export const groceryApi = {
+  me: () => apiRequest<UserDto>("/auth/me"),
+  register: (body: { email: string; password: string }) =>
+    apiRequest<UserDto, typeof body>("/auth/register", { method: "POST", body }),
+  login: (body: { email: string; password: string }) =>
+    apiRequest<UserDto, typeof body>("/auth/login", { method: "POST", body }),
+  logout: () => apiRequest<void>("/auth/logout", { method: "POST" }),
+  getAccess: (storeId: Id) => apiRequest<{ role: StoreRole }>(`/stores/${storeId}/access`),
+  getMembers: (storeId: Id) => apiRequest<StoreMemberDto[]>(`/stores/${storeId}/members`),
+  assignRole: (storeId: Id, body: { email: string; role: Exclude<StoreRole, "Owner"> }) =>
+    apiRequest<StoreMemberDto, typeof body>(`/stores/${storeId}/members`, { method: "POST", body }),
+  removeRole: (storeId: Id, userId: Id) =>
+    apiRequest<void>(`/stores/${storeId}/members/${userId}`, { method: "DELETE" }),
+  transferOwner: (storeId: Id, body: { email: string }) =>
+    apiRequest<void, typeof body>(`/stores/${storeId}/owner`, { method: "POST", body }),
   getProducts: (params?: { categoryId?: Id; producerId?: Id; query?: string; limit?: number }) =>
     apiRequest<ProductDto[]>(
       `/products${toQuery({

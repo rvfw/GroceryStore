@@ -3,6 +3,7 @@ import type { GroupDto } from "../../../types";
 
 interface GroupsCardProps {
   canUseStoreScopedFeatures: boolean;
+  readOnly?: boolean;
   groupTitle: string;
   isDuplicateGroupTitle: boolean;
   isGroupTitleInvalid: boolean;
@@ -41,7 +42,7 @@ export function GroupsCard(props: GroupsCardProps) {
           >
             Добавить отдел
           </Button>
-          {!props.canUseStoreScopedFeatures && <Alert severity="info">Выберите магазин, чтобы работать с отделами.</Alert>}
+          {!props.canUseStoreScopedFeatures && <Alert severity="info">{props.readOnly ? "У вас только права на просмотр." : "Выберите магазин, чтобы работать с отделами."}</Alert>}
           {props.groups.map((group) => (
             <Typography key={group.id} variant="body2">
               {group.title}

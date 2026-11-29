@@ -3,19 +3,22 @@ import { Alert, Grid, Stack, Typography } from "@mui/material";
 import { createFilterOptions } from "@mui/material/Autocomplete";
 import { groceryApi } from "../../api/groceryApi";
 import { ApiError } from "../../api/client";
-import type { GroupDto, ProductDto, StockItemDto, StoreDto } from "../../types";
+import type { GroupDto, ProductDto, StockItemDto, StoreDto, StoreRole } from "../../types";
 import { StoreCreateCard } from "./components/StoreCreateCard";
 import { StoreSelectCard } from "./components/StoreSelectCard";
 import { GroupsCard } from "./components/GroupsCard";
 import { InventoryCard } from "./components/InventoryCard";
+import { StoreMembersCard } from "./components/StoreMembersCard";
 
 interface StoresViewProps {
   products: ProductDto[];
   activeStoreId: number | null;
   onActiveStoreChange: (store: StoreDto | null) => void;
+  role: StoreRole | null;
+  onOwnerChanged: () => void;
 }
 
-export function StoresView({ products, activeStoreId, onActiveStoreChange }: StoresViewProps) {
+export function StoresView({ products, activeStoreId, onActiveStoreChange, role, onOwnerChanged }: StoresViewProps) {
   const productFilterOptions = createFilterOptions<ProductDto>({
     matchFrom: "any",
     stringify: (option) => option.title,
@@ -106,7 +109,6 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
         setError(null);
         setKnownStores(stores);
         setSelectedStore(store);
-        onActiveStoreChange(store);
         setGroups(groupsResponse);
         setInventory(inventoryResponse);
       })
@@ -281,7 +283,8 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, md: 4 }}>
           <GroupsCard
-            canUseStoreScopedFeatures={canUseStoreScopedFeatures}
+            canUseStoreScopedFeatures={canUseStoreScopedFeatures && role !== "Accountant"}
+            readOnly={role === "Accountant"}
             groupTitle={groupTitle}
             isDuplicateGroupTitle={isDuplicateGroupTitle}
             isGroupTitleInvalid={groupTitle.length > 0 && !groupTitleLengthOk}
@@ -293,7 +296,7 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
 
         <Grid size={{ xs: 12, md: 8 }}>
           <InventoryCard
-            canUseStoreScopedFeatures={canUseStoreScopedFeatures}
+            canUseStoreScopedFeatures={canUseStoreScopedFeatures && role !== "Accountant"}
             products={products}
             groups={groups}
             inventory={inventory}
@@ -306,6 +309,9 @@ export function StoresView({ products, activeStoreId, onActiveStoreChange }: Sto
           />
         </Grid>
       </Grid>
+      {activeStoreId && (role === "Owner" || role === "Admin") && (
+        <StoreMembersCard storeId={activeStoreId} role={role} onOwnerChanged={() => { onOwnerChanged(); void loadStores(); }} />
+      )}
     </Stack>
   );
 }

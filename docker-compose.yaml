@@ -30,6 +30,10 @@ services:
     environment:
       ASPNETCORE_URLS: http://0.0.0.0:5000
       ConnectionStrings__PostgresConnection: Host=db;Port=5432;Database=grocery-db;Username=postgres;Password=postgres
+      Auth__KeyPath: /app/keys
+      Frontend__Url: ${FRONTEND_URL:-}
+    volumes:
+      - auth_keys:/app/keys
     depends_on:
       db:
         condition: service_healthy
@@ -60,3 +64,4 @@ networks:
 
 volumes:
   postgres_data:
+  auth_keys:

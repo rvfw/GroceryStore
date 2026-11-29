@@ -56,9 +56,10 @@ function findExactTitleMatch<T extends { title: string }>(items: T[], title: str
 
 interface ProductsViewProps {
   onProductsChanged?: () => Promise<void> | void;
+  canEdit?: boolean;
 }
 
-export function ProductsView({ onProductsChanged }: ProductsViewProps) {
+export function ProductsView({ onProductsChanged, canEdit = true }: ProductsViewProps) {
   const [products, setProducts] = useState<ProductDto[]>([]);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [producers, setProducers] = useState<ProducerDto[]>([]);
@@ -538,7 +539,7 @@ export function ProductsView({ onProductsChanged }: ProductsViewProps) {
       <Typography variant="h5">Товары</Typography>
       {error && <Alert severity="error">{error}</Alert>}
 
-      <Grid container spacing={2}>
+      {canEdit && <Grid container spacing={2}>
         <Grid size={{ xs: 12, md: 4 }}>
           <DictionariesCard
             newCategoryTitle={newCategoryTitle}
@@ -635,7 +636,7 @@ export function ProductsView({ onProductsChanged }: ProductsViewProps) {
             onCreateProduct={handleCreateProduct}
           />
         </Grid>
-      </Grid>
+      </Grid>}
 
       <ProductsListCard
         loading={loading}

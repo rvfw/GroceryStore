@@ -1,5 +1,18 @@
 export type Id = number;
 
+export interface UserDto {
+  id: Id;
+  email: string;
+}
+
+export type StoreRole = "Owner" | "Admin" | "Manager" | "Accountant";
+
+export interface StoreMemberDto {
+  userId: Id;
+  email: string;
+  role: StoreRole;
+}
+
 export interface StoreDto {
   id: Id;
   title: string;
