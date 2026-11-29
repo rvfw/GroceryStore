@@ -2,14 +2,20 @@ using Ardalis.Result;
 using GroceryStoreApi.Data;
 using GroceryStoreApi.Models;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace GroceryStoreApi.Repositories;
 
-public class StoresRepository(ApplicationDbContext context) : IStoresRepository
+public class StoresRepository(ApplicationDbContext context, IHttpContextAccessor? httpContextAccessor = null) : IStoresRepository
 {
     public async Task<Result<IEnumerable<Store>>> GetAllAsync()
     {
-        var stores = await context.Stores
+        var query = context.Stores.AsQueryable();
+        if (int.TryParse(httpContextAccessor?.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            query = query.Where(store => store.OwnerId == userId ||
+                context.StoreMembers.Any(member => member.StoreId == store.Id && member.UserId == userId));
+
+        var stores = await query
             .OrderBy(s => s.Id)
             .ToListAsync();
         return Result<IEnumerable<Store>>.Success(stores);

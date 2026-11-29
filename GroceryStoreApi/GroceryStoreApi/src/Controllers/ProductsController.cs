@@ -1,5 +1,6 @@
 using Ardalis.Result;
 using GroceryStoreApi.DTOs;
+using GroceryStoreApi.Authorization;
 using GroceryStoreApi.Services;
 using GroceryStoreApi.Utils;
 using Microsoft.AspNetCore.Mvc;
@@ -7,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace GroceryStoreApi.Controllers;
 
 [ApiController]
+[Microsoft.AspNetCore.Authorization.Authorize]
 [Route("api/v2/[controller]")]
 public class ProductsController(IProductsService productsService) : ControllerBase
 {
@@ -35,6 +37,7 @@ public class ProductsController(IProductsService productsService) : ControllerBa
     }
 
     [HttpPost]
+    [StoreAccess(StorePermission.Configure, catalog: true)]
     public async Task<ActionResult<ProductDto>> Create([FromBody] CreateProductRequest request)
     {
         var result = await productsService.CreateAsync(request);
@@ -45,6 +48,7 @@ public class ProductsController(IProductsService productsService) : ControllerBa
     }
 
     [HttpPost("categories")]
+    [StoreAccess(StorePermission.Configure, catalog: true)]
     public async Task<ActionResult<CategoryDto>> CreateCategory([FromBody] CreateCategoryRequest request)
     {
         var result = await productsService.CreateCategoryAsync(request);
@@ -67,6 +71,7 @@ public class ProductsController(IProductsService productsService) : ControllerBa
     }
 
     [HttpPost("producers")]
+    [StoreAccess(StorePermission.Configure, catalog: true)]
     public async Task<ActionResult<ProducerDto>> CreateProducer([FromBody] CreateProducerRequest request)
     {
         var result = await productsService.CreateProducerAsync(request);
@@ -89,6 +94,7 @@ public class ProductsController(IProductsService productsService) : ControllerBa
     }
 
     [HttpPost("grades")]
+    [StoreAccess(StorePermission.Configure, catalog: true)]
     public async Task<ActionResult<GradeDto>> CreateGrade([FromBody] CreateGradeRequest request)
     {
         var result = await productsService.CreateGradeAsync(request);

@@ -16,10 +16,30 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<DailySale> DailySales { get; set; }
     public DbSet<DailyLoss> DailyLosses { get; set; }
     public DbSet<DailyReceipt> DailyReceipts { get; set; }
+    public DbSet<User> Users { get; set; }
+    public DbSet<StoreMember> StoreMembers { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.ToTable("users");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Email).IsRequired().HasMaxLength(320);
+            entity.Property(e => e.PasswordHash).IsRequired();
+            entity.HasIndex(e => e.Email).IsUnique();
+        });
+
+        modelBuilder.Entity<StoreMember>(entity =>
+        {
+            entity.ToTable("store_members");
+            entity.HasKey(e => new { e.StoreId, e.UserId });
+            entity.Property(e => e.Role).HasConversion<string>().HasMaxLength(20).IsRequired();
+            entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<Store>().WithMany().HasForeignKey(e => e.StoreId).OnDelete(DeleteBehavior.Cascade);
+        });
 
         modelBuilder.Entity<Store>(entity =>
         {
@@ -30,6 +50,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(e => e.Inn).IsRequired().HasMaxLength(20);
             entity.Property(e => e.Phone).HasMaxLength(20);
             entity.Property(e => e.WarehouseVolumeMl);
+            entity.HasOne<User>().WithMany().HasForeignKey(e => e.OwnerId).OnDelete(DeleteBehavior.Restrict);
 
             entity.HasIndex(e => e.Inn).IsUnique();
             entity.HasIndex(e => e.Title)

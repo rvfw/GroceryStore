@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { AppBar, Alert, Box, Container, CssBaseline, Tab, Tabs, Toolbar, Typography } from "@mui/material";
+import { AppBar, Alert, Box, Button, CircularProgress, Container, CssBaseline, Tab, Tabs, Toolbar, Typography } from "@mui/material";
 import StorefrontIcon from "@mui/icons-material/Storefront";
 import CategoryIcon from "@mui/icons-material/Category";
 import AssessmentIcon from "@mui/icons-material/Assessment";
@@ -9,7 +9,8 @@ import { StoresView } from "./features/stores/StoresView";
 import { OperationsView } from "./features/operations/OperationsView";
 import { groceryApi } from "./api/groceryApi";
 import { ApiError } from "./api/client";
-import type { ProductDto, StoreDto } from "./types";
+import { AuthView } from "./features/auth/AuthView";
+import type { ProductDto, StoreDto, StoreRole, UserDto } from "./types";
 
 const ACTIVE_STORE_STORAGE_KEY = "grocery.activeStoreId";
 
@@ -21,10 +22,12 @@ function readActiveStoreIdFromStorage(): number | null {
 }
 
 export default function App() {
+  const [user, setUser] = useState<UserDto | null | undefined>(undefined);
   const [tab, setTab] = useState(0);
   const [products, setProducts] = useState<ProductDto[]>([]);
   const [activeStoreId, setActiveStoreId] = useState<number | null>(readActiveStoreIdFromStorage);
   const [activeStoreTitle, setActiveStoreTitle] = useState<string | null>(null);
+  const [activeStoreRole, setActiveStoreRole] = useState<StoreRole | null>(null);
   const [globalError, setGlobalError] = useState<string | null>(null);
 
   const loadProducts = async () => {
@@ -38,29 +41,55 @@ export default function App() {
   };
 
   useEffect(() => {
-    void loadProducts();
+    void groceryApi.me().then(setUser).catch(() => setUser(null));
   }, []);
 
   useEffect(() => {
-    if (!activeStoreId) return;
+    if (user) void loadProducts();
+  }, [user]);
+
+  useEffect(() => {
+    if (!activeStoreId || !user) return;
 
     const validateStore = async () => {
       try {
-        const store = await groceryApi.getStoreById(activeStoreId);
+        const [store, access] = await Promise.all([
+          groceryApi.getStoreById(activeStoreId),
+          groceryApi.getAccess(activeStoreId),
+        ]);
         setActiveStoreTitle(store.title);
+        setActiveStoreRole(access.role);
       } catch {
         setActiveStoreId(null);
         setActiveStoreTitle(null);
+        setActiveStoreRole(null);
       }
     };
 
     void validateStore();
-  }, []);
+  }, [activeStoreId, user]);
 
   const handleActiveStoreChange = useCallback((store: StoreDto | null) => {
+    if (activeStoreId !== (store?.id ?? null)) setActiveStoreRole(null);
     setActiveStoreId(store?.id ?? null);
     setActiveStoreTitle(store?.title ?? null);
-  }, []);
+  }, [activeStoreId]);
+
+  const handleLogout = async () => {
+    try {
+      await groceryApi.logout();
+      setUser(null);
+      setActiveStoreId(null);
+      setProducts([]);
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 401) {
+        setUser(null);
+        setActiveStoreId(null);
+        return;
+      }
+      setGlobalError(cause instanceof ApiError ? cause.message : "Не удалось выйти.");
+    }
+  };
 
   useEffect(() => {
     if (activeStoreId) {
@@ -69,6 +98,12 @@ export default function App() {
     }
     localStorage.removeItem(ACTIVE_STORE_STORAGE_KEY);
   }, [activeStoreId]);
+
+  if (user === undefined) return <Box sx={{ display: "grid", placeItems: "center", minHeight: "100vh" }}><CircularProgress /></Box>;
+  if (user === null) return <AuthView onAuthenticated={(authenticated) => { setUser(authenticated); setActiveStoreId(null); }} />;
+
+  const canManageStore = activeStoreRole === "Owner" || activeStoreRole === "Admin" || activeStoreRole === "Manager";
+  const canManageCatalog = activeStoreRole === "Owner" || activeStoreRole === "Admin";
 
   return (
     <>
@@ -79,6 +114,8 @@ export default function App() {
             <Typography variant="h6" sx={{ flexGrow: 1 }}>
               {activeStoreTitle ? `Панель управления магазином "${activeStoreTitle}"` : "Панель управления магазином"}
             </Typography>
+            <Typography sx={{ mr: 2 }}>{user.email}</Typography>
+            <Button color="inherit" onClick={() => void handleLogout()}>Выйти</Button>
           </Toolbar>
         </AppBar>
 
@@ -100,12 +137,14 @@ export default function App() {
             <Tab icon={<AssessmentIcon />} iconPosition="start" label="Статистика" />
           </Tabs>
 
-          {tab === 0 && <ProductsView onProductsChanged={loadProducts} />}
+          {tab === 0 && <ProductsView onProductsChanged={loadProducts} canEdit={canManageCatalog} />}
           {tab === 1 && (
             <StoresView
               products={products}
               activeStoreId={activeStoreId}
               onActiveStoreChange={handleActiveStoreChange}
+              role={activeStoreRole}
+              onOwnerChanged={() => { setActiveStoreId(null); setActiveStoreTitle(null); setActiveStoreRole(null); }}
             />
           )}
           {tab === 2 && (
@@ -114,6 +153,7 @@ export default function App() {
               activeStoreId={activeStoreId}
               activeStoreTitle={activeStoreTitle}
               products={products}
+              canEdit={canManageStore}
             />
           )}
           {tab === 3 && (
@@ -122,6 +162,7 @@ export default function App() {
               activeStoreId={activeStoreId}
               activeStoreTitle={activeStoreTitle}
               products={products}
+              canEdit={canManageStore}
             />
           )}
         </Container>

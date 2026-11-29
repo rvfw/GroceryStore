@@ -473,6 +473,32 @@ namespace GroceryStoreApi.Migrations
                         });
                 });
 
+            modelBuilder.Entity("GroceryStoreApi.Models.StoreMember", b =>
+                {
+                    b.Property<int>("StoreId")
+                        .HasColumnType("integer")
+                        .HasColumnName("store_id");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.Property<GroceryStoreApi.Models.StoreRole>("Role")
+                        .IsRequired()
+                        .HasConversion<string>()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("role");
+
+                    b.HasKey("StoreId", "UserId")
+                        .HasName("pk_store_members");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_store_members_user_id");
+
+                    b.ToTable("store_members", (string)null);
+                });
+
             modelBuilder.Entity("GroceryStoreApi.Models.Store", b =>
                 {
                     b.Property<int>("Id")
@@ -499,6 +525,10 @@ namespace GroceryStoreApi.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("phone");
 
+                    b.Property<int?>("OwnerId")
+                        .HasColumnType("integer")
+                        .HasColumnName("owner_id");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -516,6 +546,9 @@ namespace GroceryStoreApi.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_stores_inn");
 
+                    b.HasIndex("OwnerId")
+                        .HasDatabaseName("ix_stores_owner_id");
+
                     b.HasIndex("Title")
                         .HasDatabaseName("ix_stores_title");
 
@@ -523,6 +556,36 @@ namespace GroceryStoreApi.Migrations
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Title"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("stores", (string)null);
+                });
+
+            modelBuilder.Entity("GroceryStoreApi.Models.User", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("password_hash");
+
+                    b.HasKey("Id")
+                        .HasName("pk_users");
+
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasDatabaseName("ix_users_email");
+
+                    b.ToTable("users", (string)null);
                 });
 
             modelBuilder.Entity("GroceryStoreApi.Models.DailyLoss", b =>
@@ -667,6 +730,34 @@ namespace GroceryStoreApi.Migrations
                     b.Navigation("Group");
 
                     b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("GroceryStoreApi.Models.Store", b =>
+                {
+                    b.HasOne("GroceryStoreApi.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_stores_users_owner_id");
+                });
+
+            modelBuilder.Entity("GroceryStoreApi.Models.StoreMember", b =>
+                {
+                    b.HasOne("GroceryStoreApi.Models.Store", null)
+                        .WithMany()
+                        .HasForeignKey("StoreId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_store_members_stores_store_id");
+
+                    b.HasOne("GroceryStoreApi.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_store_members_users_user_id");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("GroceryStoreApi.Models.StockItem", b =>

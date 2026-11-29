@@ -8,4 +8,5 @@ public class Store : IHaveTitle
     public string Inn { get; set; } = string.Empty;
     public string? Phone { get; set; }
     public int? WarehouseVolumeMl { get; set; }
+    public int? OwnerId { get; set; }
 }

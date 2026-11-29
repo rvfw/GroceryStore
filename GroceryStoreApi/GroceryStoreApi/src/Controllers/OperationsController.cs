@@ -1,5 +1,6 @@
 using Ardalis.Result;
 using GroceryStoreApi.DTOs;
+using GroceryStoreApi.Authorization;
 using GroceryStoreApi.Services;
 using GroceryStoreApi.Utils;
 using Microsoft.AspNetCore.Mvc;
@@ -7,10 +8,12 @@ using Microsoft.AspNetCore.Mvc;
 namespace GroceryStoreApi.Controllers;
 
 [ApiController]
+[Microsoft.AspNetCore.Authorization.Authorize]
 [Route("api/v2/stores/{storeId:int}")]
 public class OperationsController(IOperationsService operationsService) : ControllerBase
 {
     [HttpPost("daily/sales")]
+    [StoreAccess(StorePermission.Manage)]
     public async Task<ActionResult<DailySaleDto>> CreateSale(int storeId, [FromBody] CreateDailySaleRequest request)
     {
         var result = await operationsService.CreateSaleAsync(storeId, request);
@@ -21,6 +24,7 @@ public class OperationsController(IOperationsService operationsService) : Contro
     }
 
     [HttpPost("daily/loss")]
+    [StoreAccess(StorePermission.Manage)]
     public async Task<ActionResult<DailyLossDto>> CreateLoss(int storeId, [FromBody] CreateDailyLossRequest request)
     {
         var result = await operationsService.CreateLossAsync(storeId, request);
@@ -31,6 +35,7 @@ public class OperationsController(IOperationsService operationsService) : Contro
     }
 
     [HttpPost("daily/receipts")]
+    [StoreAccess(StorePermission.Manage)]
     public async Task<ActionResult<DailyReceiptDto>> CreateReceipt(int storeId,
         [FromBody] CreateDailyReceiptRequest request)
     {
@@ -42,6 +47,7 @@ public class OperationsController(IOperationsService operationsService) : Contro
     }
 
     [HttpGet("statistics")]
+    [StoreAccess(StorePermission.View)]
     public async Task<ActionResult<StoreReportDto>> GetStatistics(
         int storeId,
         [FromQuery] DateOnly? from = null,
@@ -61,6 +67,7 @@ public class OperationsController(IOperationsService operationsService) : Contro
     }
     
     [HttpGet("statistics/top-products")]
+    [StoreAccess(StorePermission.View)]
     public async Task<ActionResult<IEnumerable<StockItemStatisticsDto>>> GetTopProducts(
         int storeId,
         [FromQuery] DateOnly? from = null,
@@ -81,6 +88,7 @@ public class OperationsController(IOperationsService operationsService) : Contro
     }
 
     [HttpGet("automatic-orders")]
+    [StoreAccess(StorePermission.View)]
     public async Task<ActionResult<IEnumerable<AutomaticOrderDto>>> GetAutomaticOrders(
         int storeId,
         [FromQuery(Name = "as_of")] DateOnly? asOf = null,
@@ -95,6 +103,7 @@ public class OperationsController(IOperationsService operationsService) : Contro
     }
 
     [HttpPost("daily/expired-losses")]
+    [StoreAccess(StorePermission.Manage)]
     public async Task<ActionResult<IEnumerable<DailyLossDto>>> WriteOffExpiredStock(
         int storeId,
         [FromQuery(Name = "as_of")] DateOnly? asOf = null)

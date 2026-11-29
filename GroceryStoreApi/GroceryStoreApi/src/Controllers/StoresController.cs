@@ -1,5 +1,6 @@
 using Ardalis.Result;
 using GroceryStoreApi.DTOs;
+using GroceryStoreApi.Authorization;
 using GroceryStoreApi.Services;
 using GroceryStoreApi.Utils;
 using Microsoft.AspNetCore.Mvc;
@@ -7,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace GroceryStoreApi.Controllers;
 
 [ApiController]
+[Microsoft.AspNetCore.Authorization.Authorize]
 [Route("api/v2/[controller]")]
 public class StoresController(IStoresService storesService) : ControllerBase
 {
@@ -31,6 +33,7 @@ public class StoresController(IStoresService storesService) : ControllerBase
     }
 
     [HttpGet("{id:int}")]
+    [StoreAccess(StorePermission.View)]
     public async Task<ActionResult<StoreDto>> GetById(int id)
     {
         var result = await storesService.GetByIdAsync(id);
@@ -41,6 +44,7 @@ public class StoresController(IStoresService storesService) : ControllerBase
     }
 
     [HttpPatch("{id:int}")]
+    [StoreAccess(StorePermission.Configure)]
     public async Task<ActionResult<StoreDto>> Update(int id, [FromBody] UpdateStoreRequest request)
     {
         var result = await storesService.UpdateAsync(id, request);
@@ -51,6 +55,7 @@ public class StoresController(IStoresService storesService) : ControllerBase
     }
 
     [HttpPost("{id:int}/groups")]
+    [StoreAccess(StorePermission.Manage)]
     public async Task<ActionResult<GroupDto>> AddGroup(int id, [FromBody] CreateGroupRequest request)
     {
         var result = await storesService.AddGroupAsync(id, request);
@@ -61,6 +66,7 @@ public class StoresController(IStoresService storesService) : ControllerBase
     }
 
     [HttpGet("{id:int}/groups")]
+    [StoreAccess(StorePermission.View)]
     public async Task<ActionResult<IEnumerable<GroupDto>>> GetGroups(int id)
     {
         var result = await storesService.GetGroupsAsync(id);
@@ -71,6 +77,7 @@ public class StoresController(IStoresService storesService) : ControllerBase
     }
 
     [HttpPost("{id:int}/inventory")]
+    [StoreAccess(StorePermission.Manage)]
     public async Task<ActionResult<StockItemDto>> CreateStockItem(int id, [FromBody] CreateStockItemRequest request)
     {
         var result = await storesService.CreateStockItemAsync(id, request);
@@ -81,6 +88,7 @@ public class StoresController(IStoresService storesService) : ControllerBase
     }
 
     [HttpGet("{id:int}/inventory")]
+    [StoreAccess(StorePermission.View)]
     public async Task<ActionResult<IEnumerable<StockItemDto>>> GetStockItems(int id)
     {
         var result = await storesService.GetStockItemsAsync(id);
@@ -91,6 +99,7 @@ public class StoresController(IStoresService storesService) : ControllerBase
     }
 
     [HttpGet("{storeId:int}/inventory/{productId:int}")]
+    [StoreAccess(StorePermission.View)]
     public async Task<ActionResult<StockItemDto>> GetStockItem(int storeId, int productId)
     {
         var result = await storesService.GetStockItemAsync(storeId, productId);
@@ -101,6 +110,7 @@ public class StoresController(IStoresService storesService) : ControllerBase
     }
 
     [HttpPatch("{storeId:int}/inventory/{productId:int}")]
+    [StoreAccess(StorePermission.Manage)]
     public async Task<ActionResult<StockItemDto>> UpdateStockItem(int storeId, int productId, [FromBody] UpdateStockItemDto dto)
     {
         var result = await storesService.UpdateStockItemAsync(storeId, productId, dto);

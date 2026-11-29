@@ -3,10 +3,11 @@ using GroceryStoreApi.DTOs;
 using GroceryStoreApi.Models;
 using GroceryStoreApi.Repositories;
 using GroceryStoreApi.Utils;
+using System.Security.Claims;
 
 namespace GroceryStoreApi.Services;
 
-public class StoresService(IStoresRepository repository) : IStoresService
+public class StoresService(IStoresRepository repository, IHttpContextAccessor? httpContextAccessor = null) : IStoresService
 {
     public async Task<Result<IEnumerable<StoreDto>>> GetAllAsync()
     {
@@ -27,6 +28,9 @@ public class StoresService(IStoresRepository repository) : IStoresService
             Phone = request.Phone,
             WarehouseVolumeMl = request.WarehouseVolumeMl
         };
+
+        if (int.TryParse(httpContextAccessor?.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier), out var ownerId))
+            store.OwnerId = ownerId;
 
         var result = await repository.CreateAsync(store);
         return result.Status == ResultStatus.Created

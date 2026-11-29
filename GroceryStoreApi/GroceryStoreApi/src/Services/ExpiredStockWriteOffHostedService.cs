@@ -3,7 +3,7 @@ using Microsoft.Extensions.Hosting;
 namespace GroceryStoreApi.Services;
 
 public class ExpiredStockWriteOffHostedService(
-    IWarehouseMaintenanceService warehouseMaintenanceService,
+    IServiceScopeFactory scopeFactory,
     ILogger<ExpiredStockWriteOffHostedService> logger) : BackgroundService
 {
     private static readonly TimeSpan CheckInterval = TimeSpan.FromHours(1);
@@ -23,6 +23,8 @@ public class ExpiredStockWriteOffHostedService(
     {
         try
         {
+            await using var scope = scopeFactory.CreateAsyncScope();
+            var warehouseMaintenanceService = scope.ServiceProvider.GetRequiredService<IWarehouseMaintenanceService>();
             await warehouseMaintenanceService.RunExpiredStockWriteOffAsync(DateOnly.FromDateTime(DateTime.UtcNow));
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
