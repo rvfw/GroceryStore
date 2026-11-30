@@ -96,21 +96,30 @@ namespace GroceryStoreApi.Migrations
                 table: "stock_batches",
                 columns: new[] { "store_id", "product_id", "group_id", "expires_on" });
 
-            migrationBuilder.AddForeignKey(
-                name: "fk_daily_loss_stores_store_id",
-                table: "daily_loss",
-                column: "store_id",
-                principalTable: "stores",
-                principalColumn: "id",
-                onDelete: ReferentialAction.Restrict);
+            migrationBuilder.Sql("""
+                DO $$
+                BEGIN
+                    IF NOT EXISTS (
+                        SELECT 1 FROM pg_constraint
+                        WHERE conname = 'fk_daily_loss_stores_store_id'
+                          AND conrelid = 'daily_loss'::regclass
+                    ) THEN
+                        ALTER TABLE daily_loss
+                        ADD CONSTRAINT fk_daily_loss_stores_store_id
+                        FOREIGN KEY (store_id) REFERENCES stores(id) ON DELETE RESTRICT;
+                    END IF;
 
-            migrationBuilder.AddForeignKey(
-                name: "fk_daily_receipts_stores_store_id",
-                table: "daily_receipts",
-                column: "store_id",
-                principalTable: "stores",
-                principalColumn: "id",
-                onDelete: ReferentialAction.Restrict);
+                    IF NOT EXISTS (
+                        SELECT 1 FROM pg_constraint
+                        WHERE conname = 'fk_daily_receipts_stores_store_id'
+                          AND conrelid = 'daily_receipts'::regclass
+                    ) THEN
+                        ALTER TABLE daily_receipts
+                        ADD CONSTRAINT fk_daily_receipts_stores_store_id
+                        FOREIGN KEY (store_id) REFERENCES stores(id) ON DELETE RESTRICT;
+                    END IF;
+                END $$;
+                """);
         }
 
         /// <inheritdoc />
