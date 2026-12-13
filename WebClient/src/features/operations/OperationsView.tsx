@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   Box,
@@ -108,6 +108,8 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products, mode
   });
   const [automaticOrders, setAutomaticOrders] = useState<AutomaticOrderDto[]>([]);
   const [automaticOrdersLoading, setAutomaticOrdersLoading] = useState(false);
+  const [automaticOrdersRequested, setAutomaticOrdersRequested] = useState(false);
+  const automaticOrdersRequestId = useRef(0);
 
   const [saleForm, setSaleForm] = useState({
     product: null as ProductDto | null,
@@ -244,6 +246,10 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products, mode
   };
 
   useEffect(() => {
+    automaticOrdersRequestId.current += 1;
+    setAutomaticOrders([]);
+    setAutomaticOrdersRequested(false);
+    setAutomaticOrdersLoading(false);
     if (!selectedStoreId) {
       setGroups([]);
       setInventoryItems([]);
@@ -505,19 +511,25 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products, mode
       return;
     }
 
+    const requestId = ++automaticOrdersRequestId.current;
     setAutomaticOrdersLoading(true);
+    setAutomaticOrdersRequested(false);
     try {
       const orders = await groceryApi.getAutomaticOrders(selectedStoreId, {
         asOf: automaticOrdersForm.asOf,
         analysisDays,
         coverageDays,
       });
+      if (requestId !== automaticOrdersRequestId.current) return;
       setAutomaticOrders(orders);
+      setAutomaticOrdersRequested(true);
       setSuccess(orders.length > 0 ? `Найдено позиций для автозаказа: ${orders.length}.` : "Товары для автозаказа не найдены.");
     } catch (e) {
+      if (requestId !== automaticOrdersRequestId.current) return;
+      setAutomaticOrders([]);
       setError(e instanceof ApiError ? e.message : "Не удалось рассчитать автозаказ.");
     } finally {
-      setAutomaticOrdersLoading(false);
+      if (requestId === automaticOrdersRequestId.current) setAutomaticOrdersLoading(false);
     }
   };
 
@@ -601,7 +613,16 @@ export function OperationsView({ activeStoreId, activeStoreTitle, products, mode
             automaticOrdersForm={automaticOrdersForm}
             automaticOrders={automaticOrders}
             automaticOrdersLoading={automaticOrdersLoading}
-            onAutomaticOrdersFormChange={setAutomaticOrdersForm}
+            automaticOrdersRequested={automaticOrdersRequested}
+            onAutomaticOrdersFormChange={(updater) => {
+              automaticOrdersRequestId.current += 1;
+              setAutomaticOrdersForm(updater);
+              setAutomaticOrders([]);
+              setAutomaticOrdersRequested(false);
+              setAutomaticOrdersLoading(false);
+              setError(null);
+              setSuccess(null);
+            }}
             onLoadAutomaticOrders={handleLoadAutomaticOrders}
           />
         </Stack>

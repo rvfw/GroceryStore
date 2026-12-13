@@ -1,7 +1,5 @@
-import { Alert, Button, Card, CardContent, Grid, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from "@mui/material";
+import { Alert, Button, Card, CardContent, Grid, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from "@mui/material";
 import type { AutomaticOrderDto, DailyLossDto } from "../../../types";
-
-const SHOW_AUTOMATIC_ORDERS = false;
 
 interface AutomaticOrdersForm {
   asOf: string;
@@ -20,13 +18,12 @@ interface WarehouseActionsSectionProps {
   automaticOrdersForm: AutomaticOrdersForm;
   automaticOrders: AutomaticOrderDto[];
   automaticOrdersLoading: boolean;
+  automaticOrdersRequested: boolean;
   onAutomaticOrdersFormChange: (updater: (prev: AutomaticOrdersForm) => AutomaticOrdersForm) => void;
   onLoadAutomaticOrders: () => void;
 }
 
 export function WarehouseActionsSection(props: WarehouseActionsSectionProps) {
-  if (!props.canWriteOff && !SHOW_AUTOMATIC_ORDERS) return null;
-
   return (
     <Grid container spacing={2}>
       {props.canWriteOff && <Grid size={{ xs: 12, md: 6 }}>
@@ -81,7 +78,7 @@ export function WarehouseActionsSection(props: WarehouseActionsSectionProps) {
         </Card>
       </Grid>}
 
-      {SHOW_AUTOMATIC_ORDERS && <Grid size={{ xs: 12, md: 6 }}>
+      <Grid size={{ xs: 12, md: props.canWriteOff ? 6 : 12 }}>
         <Card>
           <CardContent>
             <Stack spacing={1.5}>
@@ -135,42 +132,46 @@ export function WarehouseActionsSection(props: WarehouseActionsSectionProps) {
                 <Typography variant="body2" color="text.secondary">
                   Загрузка...
                 </Typography>
+              ) : !props.automaticOrdersRequested ? (
+                <Alert severity="info">Укажите параметры и нажмите «Рассчитать автозаказ».</Alert>
               ) : props.automaticOrders.length === 0 ? (
                 <Alert severity="info">Товары для автозаказа не найдены.</Alert>
               ) : (
-                <Table size="small">
-                  <TableHead>
-                    <TableRow>
-                      <TableCell>Товар</TableCell>
-                      <TableCell>Отдел</TableCell>
-                      <TableCell>Текущий</TableCell>
-                      <TableCell>Цель</TableCell>
-                      <TableCell>Заказ</TableCell>
-                      <TableCell>Средн./день</TableCell>
-                      <TableCell>Срок</TableCell>
-                      <TableCell>Объем</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {props.automaticOrders.map((order) => (
-                      <TableRow key={`${order.product.id}-${order.groupId ?? "none"}`}>
-                        <TableCell>{order.product.title}</TableCell>
-                        <TableCell>{order.groupTitle ?? "-"}</TableCell>
-                        <TableCell>{order.currentQuantity}</TableCell>
-                        <TableCell>{order.targetQuantity}</TableCell>
-                        <TableCell>{order.suggestedQuantity}</TableCell>
-                        <TableCell>{order.averageDailySales.toLocaleString("ru-RU", { maximumFractionDigits: 2 })}</TableCell>
-                        <TableCell>{order.shelfLifeDays ?? "-"}</TableCell>
-                        <TableCell>{order.plannedVolumeMl.toLocaleString("ru-RU")} мл</TableCell>
+                <TableContainer>
+                  <Table size="small">
+                    <TableHead>
+                      <TableRow>
+                        <TableCell>Товар</TableCell>
+                        <TableCell>Отдел</TableCell>
+                        <TableCell>Текущий</TableCell>
+                        <TableCell>Цель</TableCell>
+                        <TableCell>Заказ</TableCell>
+                        <TableCell>Средн./день</TableCell>
+                        <TableCell>Срок</TableCell>
+                        <TableCell>Объем</TableCell>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                    </TableHead>
+                    <TableBody>
+                      {props.automaticOrders.map((order) => (
+                        <TableRow key={`${order.product.id}-${order.groupId ?? "none"}`}>
+                          <TableCell>{order.product.title}</TableCell>
+                          <TableCell>{order.groupTitle ?? "-"}</TableCell>
+                          <TableCell>{order.currentQuantity}</TableCell>
+                          <TableCell>{order.targetQuantity}</TableCell>
+                          <TableCell>{order.suggestedQuantity}</TableCell>
+                          <TableCell>{order.averageDailySales.toLocaleString("ru-RU", { maximumFractionDigits: 2 })}</TableCell>
+                          <TableCell>{order.shelfLifeDays ?? "-"}</TableCell>
+                          <TableCell>{order.plannedVolumeMl.toLocaleString("ru-RU")} мл</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
               )}
             </Stack>
           </CardContent>
         </Card>
-      </Grid>}
+      </Grid>
     </Grid>
   );
 }
