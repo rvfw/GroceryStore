@@ -23,6 +23,9 @@ import { ApiError } from "../../api/client";
 import type { CategoryDto, GradeDto, ProducerDto, ProductDto } from "../../types";
 import { DictionariesCard } from "./components/DictionariesCard";
 import { ProductsListCard } from "./components/ProductsListCard";
+import type { ProductSortKey } from "./components/ProductsListCard";
+import { compareTableValues } from "../../utils/tableSort";
+import type { SortDirection } from "../../utils/tableSort";
 import { ProductCreateCard } from "./components/ProductCreateCard";
 
 const SEARCH_LIMIT = 20;
@@ -78,6 +81,8 @@ export function ProductsView({ onProductsChanged, canEdit = true }: ProductsView
   const [filterProducerLoading, setFilterProducerLoading] = useState(false);
   const [productsPageSize, setProductsPageSize] = useState(10);
   const [productsPage, setProductsPage] = useState(0);
+  const [productSortKey, setProductSortKey] = useState<ProductSortKey>("title");
+  const [productSortDirection, setProductSortDirection] = useState<SortDirection>("asc");
 
   const [newCategoryTitle, setNewCategoryTitle] = useState("");
   const [newProducerTitle, setNewProducerTitle] = useState("");
@@ -320,9 +325,11 @@ export function ProductsView({ onProductsChanged, canEdit = true }: ProductsView
     [gradeTitleSuggestions, newGradeTitle],
   );
   const productsPageCount = Math.max(1, Math.ceil(products.length / productsPageSize));
-  const visibleProducts = useMemo(
-    () => products.slice(productsPage * productsPageSize, productsPage * productsPageSize + productsPageSize),
-    [products, productsPage, productsPageSize],
+  const visibleProducts = useMemo(() =>
+    [...products]
+      .sort((left, right) => compareTableValues(left[productSortKey], right[productSortKey], productSortDirection))
+      .slice(productsPage * productsPageSize, productsPage * productsPageSize + productsPageSize),
+    [products, productsPage, productsPageSize, productSortKey, productSortDirection],
   );
   const categoryWillBeCreated = useMemo(
     () => !!categoryQuery.trim() && !form.category && !hasExactTitleMatch(categories, categoryQuery),
@@ -540,7 +547,7 @@ export function ProductsView({ onProductsChanged, canEdit = true }: ProductsView
       {error && <Alert severity="error">{error}</Alert>}
 
       {canEdit && <Grid container spacing={2}>
-        <Grid size={{ xs: 12, md: 4 }}>
+        <Grid size={{ xs: 12 }}>
           <DictionariesCard
             newCategoryTitle={newCategoryTitle}
             newProducerTitle={newProducerTitle}
@@ -587,7 +594,7 @@ export function ProductsView({ onProductsChanged, canEdit = true }: ProductsView
           />
         </Grid>
 
-        <Grid size={{ xs: 12, md: 8 }}>
+        <Grid size={{ xs: 12 }}>
           <ProductCreateCard
             form={form}
             categoryQuery={categoryQuery}
@@ -639,6 +646,13 @@ export function ProductsView({ onProductsChanged, canEdit = true }: ProductsView
       </Grid>}
 
       <ProductsListCard
+        sortKey={productSortKey}
+        sortDirection={productSortDirection}
+        onSortChange={(key) => {
+          setProductSortDirection((current) => productSortKey === key && current === "asc" ? "desc" : "asc");
+          setProductSortKey(key);
+          setProductsPage(0);
+        }}
         loading={loading}
         products={products}
         visibleProducts={visibleProducts}

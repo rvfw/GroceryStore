@@ -1,4 +1,8 @@
-import { Autocomplete, Alert, Button, Card, CardContent, Grid, LinearProgress, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from "@mui/material";
+import { useMemo, useState } from "react";
+import { Autocomplete, Alert, Button, Card, CardContent, Grid, LinearProgress, Stack, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, TableSortLabel, TextField, Typography } from "@mui/material";
+import type { FilterOptionsState } from "@mui/material/useAutocomplete";
+import { compareTableValues } from "../../../utils/tableSort";
+import type { SortDirection } from "../../../utils/tableSort";
 import type { GroupDto, ProductDto, StockItemDto } from "../../../types";
 
 interface InventoryFormModel {
@@ -16,13 +20,37 @@ interface InventoryCardProps {
   inventory: StockItemDto[];
   warehouseVolumeMl?: number | null;
   inventoryForm: InventoryFormModel;
-  productFilterOptions: (options: ProductDto[], state: { inputValue: string }) => ProductDto[];
-  groupFilterOptions: (options: GroupDto[], state: { inputValue: string }) => GroupDto[];
+  productFilterOptions: (options: ProductDto[], state: FilterOptionsState<ProductDto>) => ProductDto[];
+  groupFilterOptions: (options: GroupDto[], state: FilterOptionsState<GroupDto>) => GroupDto[];
   onInventoryFormChange: (next: InventoryFormModel) => void;
   onCreateInventory: () => void;
 }
 
+type InventorySortKey = "title" | "cost" | "count" | "groupTitle" | "shelfLifeDays";
+const PAGE_SIZES = [10, 20, 30];
+
 export function InventoryCard(props: InventoryCardProps) {
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
+  const [sortKey, setSortKey] = useState<InventorySortKey>("title");
+  const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
+  const pageCount = Math.max(1, Math.ceil(props.inventory.length / pageSize));
+  const currentPage = Math.min(page, pageCount - 1);
+  const visibleInventory = useMemo(() => [...props.inventory]
+    .sort((left, right) => {
+      const leftValue = sortKey === "title" ? left.product.title
+        : sortKey === "shelfLifeDays" ? left.product.shelfLifeDays : left[sortKey];
+      const rightValue = sortKey === "title" ? right.product.title
+        : sortKey === "shelfLifeDays" ? right.product.shelfLifeDays : right[sortKey];
+      return compareTableValues(leftValue, rightValue, sortDirection);
+    })
+    .slice(currentPage * pageSize, currentPage * pageSize + pageSize),
+    [props.inventory, sortKey, sortDirection, currentPage, pageSize]);
+  const changeSort = (key: InventorySortKey) => {
+    setSortDirection((current) => sortKey === key && current === "asc" ? "desc" : "asc");
+    setSortKey(key);
+    setPage(0);
+  };
   const form = props.inventoryForm;
   const usedVolumeMl = props.inventory.reduce((sum, item) => sum + item.count * (item.product.volumeMl ?? item.product.weightG ?? 1), 0);
   const capacity = props.warehouseVolumeMl ?? null;
@@ -36,7 +64,7 @@ export function InventoryCard(props: InventoryCardProps) {
           <Typography variant="h6">Инвентарь</Typography>
           {capacity !== null ? (
             <Stack spacing={0.75}>
-              <Stack direction="row" justifyContent="space-between" alignItems="center">
+              <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center" }}>
                 <Typography variant="body2" color="text.secondary">
                   Занято склада
                 </Typography>
@@ -91,7 +119,7 @@ export function InventoryCard(props: InventoryCardProps) {
                   })
                 }
                 getOptionLabel={(option) => (typeof option === "string" ? option : option.title)}
-                isOptionEqualToValue={(option, value) => option.id === value.id}
+                isOptionEqualToValue={(option, value) => typeof value !== "string" && option.id === value.id}
                 disabled={!props.canUseStoreScopedFeatures}
                 renderInput={(params) => (
                   <TextField
@@ -145,15 +173,20 @@ export function InventoryCard(props: InventoryCardProps) {
           <Table size="small">
             <TableHead>
               <TableRow>
-                <TableCell>Товар</TableCell>
-                <TableCell>Себестоимость</TableCell>
-                <TableCell>Количество</TableCell>
-                <TableCell>Отдел</TableCell>
-                <TableCell>Срок годности, дн.</TableCell>
+                {([
+                  ["title", "Товар"], ["cost", "Себестоимость"], ["count", "Количество"],
+                  ["groupTitle", "Отдел"], ["shelfLifeDays", "Срок годности, дн."],
+                ] as const).map(([key, label]) => (
+                  <TableCell key={key} sortDirection={sortKey === key ? sortDirection : false}>
+                    <TableSortLabel active={sortKey === key} direction={sortKey === key ? sortDirection : "asc"} onClick={() => changeSort(key)}>
+                      {label}
+                    </TableSortLabel>
+                  </TableCell>
+                ))}
               </TableRow>
             </TableHead>
             <TableBody>
-              {props.inventory.map((item) => (
+              {visibleInventory.map((item) => (
                 <TableRow key={item.id}>
                   <TableCell>{item.product.title}</TableCell>
                   <TableCell>{item.cost}</TableCell>
@@ -162,8 +195,22 @@ export function InventoryCard(props: InventoryCardProps) {
                   <TableCell>{item.product.shelfLifeDays ?? "-"}</TableCell>
                 </TableRow>
               ))}
+              {props.inventory.length === 0 && (
+                <TableRow><TableCell colSpan={5} align="center">В инвентаре пока нет товаров.</TableCell></TableRow>
+              )}
             </TableBody>
           </Table>
+          <TablePagination
+            component="div"
+            count={props.inventory.length}
+            page={currentPage}
+            onPageChange={(_, nextPage) => setPage(nextPage)}
+            rowsPerPage={pageSize}
+            onRowsPerPageChange={(event) => { setPageSize(Number(event.target.value)); setPage(0); }}
+            rowsPerPageOptions={PAGE_SIZES}
+            labelRowsPerPage="Строк на странице"
+            labelDisplayedRows={({ from, to, count }) => `${from}-${to} из ${count}`}
+          />
         </Stack>
       </CardContent>
     </Card>

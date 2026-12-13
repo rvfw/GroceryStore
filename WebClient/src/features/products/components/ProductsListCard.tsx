@@ -1,7 +1,13 @@
-import { Autocomplete, Box, Button, Card, CardContent, CircularProgress, Grid, Stack, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, TextField, Typography } from "@mui/material";
+import { Autocomplete, Box, Button, Card, CardContent, CircularProgress, Grid, Stack, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, TableSortLabel, TextField, Typography } from "@mui/material";
+import type { SortDirection } from "../../../utils/tableSort";
 import type { CategoryDto, ProducerDto, ProductDto } from "../../../types";
 
+export type ProductSortKey = "title" | "categoryTitle" | "producerTitle" | "gradeTitle" | "weightG" | "volumeMl" | "shelfLifeDays";
+
 interface ProductsListCardProps {
+  sortKey: ProductSortKey;
+  sortDirection: SortDirection;
+  onSortChange: (key: ProductSortKey) => void;
   loading: boolean;
   products: ProductDto[];
   visibleProducts: ProductDto[];
@@ -89,13 +95,25 @@ export function ProductsListCard(props: ProductsListCardProps) {
               <TableHead>
                 <TableRow>
                   <TableCell>Изображение</TableCell>
-                  <TableCell>Название</TableCell>
-                  <TableCell>Категория</TableCell>
-                  <TableCell>Производитель</TableCell>
-                  <TableCell>Сорт</TableCell>
-                  <TableCell>Вес, г</TableCell>
-                  <TableCell>Объем, мл</TableCell>
-                  <TableCell>Срок годности, дн.</TableCell>
+                  {([
+                    ["title", "Название"],
+                    ["categoryTitle", "Категория"],
+                    ["producerTitle", "Производитель"],
+                    ["gradeTitle", "Сорт"],
+                    ["weightG", "Вес, г"],
+                    ["volumeMl", "Объем, мл"],
+                    ["shelfLifeDays", "Срок годности, дн."],
+                  ] as const).map(([key, label]) => (
+                    <TableCell key={key} sortDirection={props.sortKey === key ? props.sortDirection : false}>
+                      <TableSortLabel
+                        active={props.sortKey === key}
+                        direction={props.sortKey === key ? props.sortDirection : "asc"}
+                        onClick={() => props.onSortChange(key)}
+                      >
+                        {label}
+                      </TableSortLabel>
+                    </TableCell>
+                  ))}
                 </TableRow>
               </TableHead>
               <TableBody>

@@ -1,4 +1,4 @@
-import { Autocomplete, Button, Card, CardContent, Stack, TextField, Typography } from "@mui/material";
+import { Autocomplete, Button, Card, CardContent, Grid, Stack, TextField, Typography } from "@mui/material";
 
 interface DictionariesCardProps {
   newCategoryTitle: string;
@@ -22,99 +22,82 @@ interface DictionariesCardProps {
 }
 
 export function DictionariesCard(props: DictionariesCardProps) {
+  const dictionaries = [
+    {
+      title: "Категория",
+      heading: "Создание категории",
+      inputLabel: "Новая категория",
+      buttonLabel: "Добавить категорию",
+      value: props.newCategoryTitle,
+      duplicate: props.categoryDuplicate,
+      invalid: props.categoryTitleInvalid,
+      suggestions: props.categorySuggestions,
+      onChange: props.onCategoryTitleChange,
+      onCreate: props.onCreateCategory,
+    },
+    {
+      title: "Производитель",
+      heading: "Создание производителя",
+      inputLabel: "Новый производитель",
+      buttonLabel: "Добавить производителя",
+      value: props.newProducerTitle,
+      duplicate: props.producerDuplicate,
+      invalid: props.producerTitleInvalid,
+      suggestions: props.producerSuggestions,
+      onChange: props.onProducerTitleChange,
+      onCreate: props.onCreateProducer,
+    },
+    {
+      title: "Сорт",
+      heading: "Создание сорта",
+      inputLabel: "Новый сорт",
+      buttonLabel: "Добавить сорт",
+      value: props.newGradeTitle,
+      duplicate: props.gradeDuplicate,
+      invalid: props.gradeTitleInvalid,
+      suggestions: props.gradeSuggestions,
+      onChange: props.onGradeTitleChange,
+      onCreate: props.onCreateGrade,
+    },
+  ];
+
   return (
-    <Card>
-      <CardContent>
-        <Stack spacing={1.5}>
-          <Typography variant="h6">Справочники</Typography>
-          <Autocomplete
-            freeSolo
-            options={props.categorySuggestions}
-            inputValue={props.newCategoryTitle}
-            onInputChange={(_, value) => props.onCategoryTitleChange(value)}
-            renderInput={(params) => (
-              <TextField
-                {...params}
-                size="small"
-                label="Новая категория"
-                helperText={
-                  props.categoryDuplicate
-                    ? "Категория с таким названием уже существует."
-                    : props.categoryTitleInvalid
-                      ? "Минимум 4 символа (максимум 255)."
-                      : " "
-                }
-                error={props.categoryDuplicate || props.categoryTitleInvalid}
-              />
-            )}
-          />
-          <Button
-            variant="outlined"
-            disabled={!props.newCategoryTitle.trim() || props.categoryDuplicate || props.categoryTitleInvalid}
-            onClick={props.onCreateCategory}
-          >
-            Добавить категорию
-          </Button>
-
-          <Autocomplete
-            freeSolo
-            options={props.producerSuggestions}
-            inputValue={props.newProducerTitle}
-            onInputChange={(_, value) => props.onProducerTitleChange(value)}
-            renderInput={(params) => (
-              <TextField
-                {...params}
-                size="small"
-                label="Новый производитель"
-                helperText={
-                  props.producerDuplicate
-                    ? "Производитель с таким названием уже существует."
-                    : props.producerTitleInvalid
-                      ? "Минимум 4 символа (максимум 255)."
-                      : " "
-                }
-                error={props.producerDuplicate || props.producerTitleInvalid}
-              />
-            )}
-          />
-          <Button
-            variant="outlined"
-            disabled={!props.newProducerTitle.trim() || props.producerDuplicate || props.producerTitleInvalid}
-            onClick={props.onCreateProducer}
-          >
-            Добавить производителя
-          </Button>
-
-          <Autocomplete
-            freeSolo
-            options={props.gradeSuggestions}
-            inputValue={props.newGradeTitle}
-            onInputChange={(_, value) => props.onGradeTitleChange(value)}
-            renderInput={(params) => (
-              <TextField
-                {...params}
-                size="small"
-                label="Новый сорт"
-                helperText={
-                  props.gradeDuplicate
-                    ? "Сорт с таким названием уже существует."
-                    : props.gradeTitleInvalid
-                      ? "Минимум 4 символа (максимум 255)."
-                      : " "
-                }
-                error={props.gradeDuplicate || props.gradeTitleInvalid}
-              />
-            )}
-          />
-          <Button
-            variant="outlined"
-            disabled={!props.newGradeTitle.trim() || props.gradeDuplicate || props.gradeTitleInvalid}
-            onClick={props.onCreateGrade}
-          >
-            Добавить сорт
-          </Button>
-        </Stack>
-      </CardContent>
-    </Card>
+    <Grid container spacing={2}>
+      {dictionaries.map((dictionary) => (
+        <Grid key={dictionary.title} size={{ xs: 12, md: 4 }}>
+          <Card sx={{ height: "100%" }}>
+            <CardContent>
+              <Stack spacing={1.5}>
+                <Typography variant="h6">{dictionary.heading}</Typography>
+                <Autocomplete
+                  freeSolo
+                  options={dictionary.suggestions}
+                  inputValue={dictionary.value}
+                  onInputChange={(_, value) => dictionary.onChange(value)}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      size="small"
+                      label={dictionary.inputLabel}
+                      helperText={dictionary.duplicate
+                        ? `${dictionary.title} с таким названием уже существует.`
+                        : dictionary.invalid ? "От 4 до 32 символов." : " "}
+                      error={dictionary.duplicate || dictionary.invalid}
+                    />
+                  )}
+                />
+                <Button
+                  variant="outlined"
+                  disabled={!dictionary.value.trim() || dictionary.duplicate || dictionary.invalid}
+                  onClick={dictionary.onCreate}
+                >
+                  {dictionary.buttonLabel}
+                </Button>
+              </Stack>
+            </CardContent>
+          </Card>
+        </Grid>
+      ))}
+    </Grid>
   );
 }
